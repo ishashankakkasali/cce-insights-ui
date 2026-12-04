@@ -10,33 +10,8 @@ import { useFacilityRanking } from '../hooks/useFacilities';
 import { useDashboardComplianceSummary } from '../hooks/useDashboard';
 import { useAtRiskHotspots } from '../hooks/usePatients';
 import { formatNumber, formatPercentage } from '../utils/formatters';
-import { getFacilityName } from '../utils/facilityNames';
 import { RANK_BY_OPTIONS, SORT_ORDER_OPTIONS } from '../config';
-import type { RankBy, SortOrder, FacilityRanking } from '../api/types';
-
-const RUHUHA_DUMMY: FacilityRanking = {
-  rank: 0,
-  facilityId: 'ruhuha-hc',
-  totalEnrollments: 0,
-  complianceRate: 0,
-  activeDeviations: 0,
-  totalEvents: 0,
-  outboundEvents: 0,
-  inboundEvents: 0,
-  patientsFromHIE: 0,
-};
-
-const KIBOGORA_DUMMY: FacilityRanking = {
-  rank: 0,
-  facilityId: 'kibogora-hc',
-  totalEnrollments: 0,
-  complianceRate: 0,
-  activeDeviations: 0,
-  totalEvents: 0,
-  outboundEvents: 0,
-  inboundEvents: 0,
-  patientsFromHIE: 0,
-};
+import type { RankBy, SortOrder } from '../api/types';
 
 export default function FacilityAnalytics() {
   const [protocolId, setProtocolId] = useState('');
@@ -50,6 +25,10 @@ export default function FacilityAnalytics() {
   const hotspots = useAtRiskHotspots({ limit: 10 });
   const complianceSummary = useDashboardComplianceSummary();
   const facilityMetrics = complianceSummary.data?.facilities;
+  // Only facilities seen in the data are known (trackedFacilities); there is no facility master list, so every
+  // known facility counts as active and "inactive" is what is left of the total.
+  const totalFacilities = facilityMetrics?.trackedFacilities ?? 0;
+  const activeFacilities = facilityMetrics?.trackedFacilities ?? 0;
 
   return (
     <>
@@ -60,25 +39,25 @@ export default function FacilityAnalytics() {
         <MetricCard
           title="Total Facilities"
           description="All healthcare facilities being tracked."
-          value={formatNumber((facilityMetrics?.trackedFacilities ?? 0) + 2)}
+          value={formatNumber(totalFacilities)}
         />
         <MetricCard
           title="Active Facilities"
           description="Facilities with patient enrollments in the period."
-          value={formatNumber(facilityMetrics?.trackedFacilities ?? 0)}
+          value={formatNumber(activeFacilities)}
           bgColor="bg-green-50"
         />
         <MetricCard
           title="Inactive Facilities"
           description="Facilities with no enrollments in the period."
-          value="2"
+          value={formatNumber(totalFacilities - activeFacilities)}
           bgColor="bg-red-50"
         />
         <MetricCard
           title="> 90% Compliance"
           description="Facilities with compliance rate above 90%."
           value={formatNumber(facilityMetrics?.above90 ?? 0)}
-          denomination={formatNumber((facilityMetrics?.trackedFacilities ?? 0) + 2)}
+          denomination={formatNumber(totalFacilities)}
           bgColor="bg-emerald-50"
         />
       </div>
@@ -145,18 +124,19 @@ export default function FacilityAnalytics() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {[...ranking.data.data, { ...RUHUHA_DUMMY, rank: ranking.data.data.length + 1 }, { ...KIBOGORA_DUMMY, rank: ranking.data.data.length + 2 }]
+                  {ranking.data.data
                     .filter((f) => {
                       if (!search) return true;
-                      const name = (f.facilityName ?? getFacilityName(f.facilityId)).toLowerCase();
+                      const name = (f.facilityName ?? f.facilityId).toLowerCase();
                       return name.includes(search.toLowerCase());
                     })
                     .map((f) => {
-                    const isInactive = f.facilityId === 'ruhuha-hc' || f.facilityId === 'kibogora-hc';
+                    // Same rule as the Active/Inactive tiles: patient enrollments in the period.
+                    const isInactive = f.totalEnrollments === 0;
                     return (
                     <tr key={f.facilityId} className="hover:bg-gray-50">
                       <td className="py-2 pr-4 font-bold text-gray-400">{f.rank}</td>
-                      <td className="py-2 pr-4 font-medium text-gray-900">{f.facilityName ?? getFacilityName(f.facilityId)}</td>
+                      <td className="py-2 pr-4 font-medium text-gray-900">{f.facilityName ?? f.facilityId}</td>
                       <td className="py-2 pr-4">{formatNumber(f.totalEnrollments)}</td>
                       <td className="py-2 pr-4">
                         <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
