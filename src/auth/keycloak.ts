@@ -5,7 +5,7 @@ import { getEnv } from '../env';
  * Keycloak OIDC integration for the Insights UI.
  *
  * The dashboard's API calls go through the API gateway (`/v1/insights/**`), which requires a
- * valid Bearer token (issuer = the public Keycloak, audience = gateway-service, role
+ * valid Bearer token (issuer = the public Keycloak, audience = cce-gateway, role
  * INSIGHTS_READ / COMPLIANCE_READ). This module performs the Authorization-Code + PKCE login
  * and exposes the live access token to the API client.
  *
