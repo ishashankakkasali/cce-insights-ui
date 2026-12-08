@@ -1,5 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
+import { ChevronDownIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
 import { PageHeader } from '../components/shared/PageHeader';
 import { Card } from '../components/shared/Card';
 import { LoadingSpinner } from '../components/shared/LoadingSpinner';
@@ -9,8 +10,11 @@ import { usePatientTimeline, usePatientProtocolTracking, usePatientProtocolTrack
 import { formatDate, formatDateTime } from '../utils/dates';
 import { formatPercentage } from '../utils/formatters';
 import { STATUS_COLORS, STATE_COLORS } from '../utils/colors';
-import type { ProtocolInstanceStatus, JourneyStep } from '../api/types';
-import { isUntriggered, stepDisplayStatus } from '../utils/stepStatus';
+import type { ProtocolInstanceStatus, JourneyStep, GroupInstance, StepDisplayStatus } from '../api/types';
+import { groupInstanceLabel, isUntriggered, stepDisplayStatus, stepsOnly } from '../utils/stepStatus';
+import {
+  groupInstanceName, groupPathLabel, selectionFor, selectionFromParam, showCycles, type CycleSelection,
+} from '../utils/groupCycles';
 
 // PENDING is a UI-only state: the step exists but its event has not arrived and no deadline has
 // been breached. The API reports it as NOT_STARTED, the same as an action with no step yet, and only
@@ -35,6 +39,60 @@ const JOURNEY_STATUS: Record<JourneyDisplayStatus, { bg: string; text: string; d
   NOT_STARTED: { bg: 'bg-gray-50',   text: 'text-gray-400',   dot: 'bg-gray-300',   label: 'Not Started' },
   DEVIATION:   { bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500', label: 'Deviation' },
 };
+
+/** A group instance's status. NOT_STARTED means the instance is open, so it reads "In progress". */
+const GROUP_INSTANCE_STATUS: Record<StepDisplayStatus, { label: string; style: JourneyDisplayStatus }> = {
+  COMPLETED:   { label: 'Completed',   style: 'COMPLETED' },
+  NOT_STARTED: { label: 'In progress', style: 'PENDING' },
+  OVERDUE:     { label: 'Overdue',     style: 'OVERDUE' },
+  MISSED:      { label: 'Missed',      style: 'MISSED' },
+};
+
+/**
+ * A step group's instances, such as its visits, each with how many of its steps are done. With more
+ * than one, each is a button: picking one shows that instance's steps below.
+ */
+function GroupInstanceList({ instances, shownInstanceId, onShow }: {
+  instances: GroupInstance[];
+  shownInstanceId: string | null;
+  onShow: (groupInstanceId: string) => void;
+}) {
+  const selectable = instances.length > 1;
+  return (
+    <div className="mt-1 flex flex-wrap gap-2">
+      {instances.map((instance, position) => {
+        const status = GROUP_INSTANCE_STATUS[instance.status] ?? GROUP_INSTANCE_STATUS.NOT_STARTED;
+        const colors = JOURNEY_STATUS[status.style];
+        // Named by number and the day it opened, such as "#2 · Sep 6, 2026".
+        const number = groupInstanceLabel(position, instances.length) ? position + 1 : null;
+        const content = (
+          <>
+            <span className="font-semibold">{groupInstanceName(number, instance.openedAt)}</span>
+            <span>· {status.label}</span>
+            <span className="text-gray-500">· {instance.completedSteps}/{instance.totalSteps} steps</span>
+          </>
+        );
+        const chip = `inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs ${colors.bg} ${colors.text}`;
+        if (!selectable) {
+          return <span key={instance.groupInstanceId} className={`${chip} border-gray-200`}>{content}</span>;
+        }
+        const shown = instance.groupInstanceId === shownInstanceId;
+        return (
+          <button
+            key={instance.groupInstanceId}
+            type="button"
+            aria-pressed={shown}
+            title={shown ? 'Its steps are shown below' : 'Show its steps below'}
+            onClick={() => onShow(instance.groupInstanceId)}
+            className={`${chip} ${shown ? 'border-indigo-500 ring-2 ring-indigo-300' : 'border-gray-200 opacity-70 hover:opacity-100'}`}
+          >
+            {content}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 const SOURCE_COLORS: Record<string, string> = {
   spice: 'bg-purple-100 text-purple-700',
@@ -122,11 +180,16 @@ function ReferralTable({ title, steps, emptyLabel }: { title: string; steps: Jou
 export default function PatientDetail() {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
+  // The step groups the user collapsed in the Protocol Journey (every group starts expanded)
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   const requestedProtocolInstanceId = searchParams.get('protocolInstanceId');
   const patientId = id ?? '';
   const [selectedProtocolInstanceId, setSelectedProtocolInstanceId] = useState<string | null>(null);
   const [hasSetDefaultSelection, setHasSetDefaultSelection] = useState(false);
   const [protocolSearch, setProtocolSearch] = useState('');
+  // The cycle of each step group whose steps are shown. A group with none picked shows its latest.
+  // A link can open the page at a visit, with ?visit=groupActionId:groupInstanceId,…
+  const [cycleSelection, setCycleSelection] = useState<CycleSelection>(() => selectionFromParam(searchParams.get('visit')));
 
   // The Protocols panel sticks just below the patient title block, whose
   // height isn't fixed (it wraps, resizes with the viewport, etc.) — measure
@@ -224,19 +287,7 @@ export default function PatientDetail() {
   function selectProtocol(protocolInstanceId: string) {
     setSelectedProtocolInstanceId(protocolInstanceId);
     setShowStepDetails(false);
-  }
-
-  // Build set of actionIds that have deviations (incomplete prerequisites from ORDER_VIOLATION)
-  const deviationActionIds = new Set<string>();
-  if (deviations.data) {
-    for (const d of deviations.data) {
-      if (d.deviationType === 'ORDER_VIOLATION' && d.metadata?.incompletePrerequisites) {
-        d.metadata.incompletePrerequisites.forEach((actionId) => deviationActionIds.add(actionId));
-      }
-      if ((d.deviationType === 'OVERDUE' || d.deviationType === 'MISSED') && d.actionId) {
-        deviationActionIds.add(d.actionId);
-      }
-    }
+    setCycleSelection({});
   }
 
   const isLoading = tracking.isLoading || timeline.isLoading;
@@ -311,7 +362,7 @@ export default function PatientDetail() {
                 const title = trackingMatch?.protocolTitle || proto.protocolCanonical;
                 const docArtifact = trackingMatch?.relatedArtifact?.find((a) => a.type === 'documentation');
                 const thumbnailUrl = docArtifact?.extension?.find((e) => e.url === 'http://openphc.org/fhir/thumbnail')?.valueCode;
-                const journeySteps = proto.journey ?? [];
+                const journeySteps = stepsOnly(proto.journey ?? []);
                 const completedCount = journeySteps.filter((s) => s.status === 'COMPLETED').length;
                 const protoDeviationCount = (deviations.data ?? []).filter((d) => d.protocolInstanceId === proto.protocolInstanceId).length;
 
@@ -367,11 +418,36 @@ export default function PatientDetail() {
               const docArtifact = trackingMatch?.relatedArtifact?.find((a) => a.type === 'documentation');
               const thumbnailUrl = docArtifact?.extension?.find((e) => e.url === 'http://openphc.org/fhir/thumbnail')?.valueCode;
               const journeySteps = proto.journey ?? [];
-              const completedCount = journeySteps.filter((s) => s.status === 'COMPLETED').length;
+              const countedSteps = stepsOnly(journeySteps);
+              const completedCount = countedSteps.filter((s) => s.status === 'COMPLETED').length;
               const protoDeviations = (deviations.data ?? []).filter((d) => d.protocolInstanceId === proto.protocolInstanceId);
               const protoOutbound = journeySteps.filter(isReferralInitiated);
               const protoInbound = journeySteps.filter(isReferralClosed);
               const hasReferralEvents = protoOutbound.length > 0 || protoInbound.length > 0;
+              // One cycle of each step group at a time: the picked one, else the latest.
+              const cycleView = showCycles(journeySteps, cycleSelection);
+              const groupRows = cycleView.steps.filter((r) => r.group);
+              const isCollapsed = (row: JourneyStep) => !!row.group && collapsedGroups.has(row.actionId);
+              const toggleGroup = (row: JourneyStep) => setCollapsedGroups((current) => {
+                const next = new Set(current);
+                if (!next.delete(row.actionId)) next.add(row.actionId);
+                return next;
+              });
+              const coversSeveralVisits = journeySteps.some((s) => (s.groupInstances?.length ?? 0) > 1);
+
+              // The actions to mark with a deviation: the step that is late or missed, and the
+              // prerequisites an out-of-order step skipped. Only deviations of step instances in the
+              // cycles shown count.
+              const deviationActionIds = new Set<string>();
+              for (const d of protoDeviations) {
+                if (!cycleView.isShown(d.stepInstanceId)) continue;
+                if (d.deviationType === 'ORDER_VIOLATION' && d.metadata?.incompletePrerequisites) {
+                  d.metadata.incompletePrerequisites.forEach((actionId) => deviationActionIds.add(actionId));
+                }
+                if ((d.deviationType === 'OVERDUE' || d.deviationType === 'MISSED') && d.actionId) {
+                  deviationActionIds.add(d.actionId);
+                }
+              }
 
               return (
                 <div>
@@ -416,7 +492,11 @@ export default function PatientDetail() {
                           {protoDeviations.length} deviation{protoDeviations.length > 1 ? 's' : ''}
                         </span>
                       )}
-                      <span className="text-xs text-gray-500">{completedCount}/{journeySteps.length} steps</span>
+                      <span className="text-xs text-gray-500">
+                        {completedCount}/{countedSteps.length} steps
+                        {/* The journey shows one visit at a time; these counts cover them all. */}
+                        {coversSeveralVisits && <> · all visits</>}
+                      </span>
                       <span className="text-xs font-medium text-gray-700">{formatPercentage(proto.complianceRate)}</span>
                     </div>
                   </div>
@@ -441,62 +521,171 @@ export default function PatientDetail() {
                       </span>
                       <span className="text-xs text-gray-600">Required step (must)</span>
                     </div>
+                    <div className="flex items-center gap-1.5">
+                      <ChevronDownIcon className="h-3.5 w-3.5 text-indigo-600" aria-hidden="true" />
+                      <span className="text-[10px] font-bold uppercase tracking-wide text-indigo-700">Step group</span>
+                      <span className="text-xs text-gray-600">
+                        Steps that belong together, such as a visit. Collapse it to see a dot per step.
+                      </span>
+                    </div>
                   </div>
 
                   {deviations.isLoading && <div className="mb-3"><LoadingSpinner /></div>}
                   {deviations.error && <div className="mb-3"><ErrorAlert error={deviations.error} /></div>}
 
+                  {groupRows.length > 0 && (
+                    <div className="mb-2 flex justify-end gap-3 text-xs">
+                      <button type="button" className="text-indigo-600 hover:underline" onClick={() => setCollapsedGroups(new Set())}>
+                        Expand all
+                      </button>
+                      <button type="button" className="text-indigo-600 hover:underline"
+                        onClick={() => setCollapsedGroups(new Set(groupRows.map((r) => r.actionId)))}>
+                        Collapse all
+                      </button>
+                    </div>
+                  )}
                   <div className="space-y-6">
                     <div className="space-y-0">
-                      {journeySteps.map((step, i, arr) => {
+                      {cycleView.steps.map((step, i, arr) => {
                         const hasDeviation = deviationActionIds.has(step.actionId);
                         const isPending = step.status === 'NOT_STARTED' && !isUntriggered(step);
                         const displayStatus: JourneyDisplayStatus = hasDeviation && step.status !== 'COMPLETED'
                           ? 'DEVIATION'
                           : isPending ? 'PENDING' : step.status;
                         const info = JOURNEY_STATUS[displayStatus] ?? JOURNEY_STATUS.NOT_STARTED;
+                        // An open group is in progress, not waiting to start
+                        const statusLabel = step.group && displayStatus === 'PENDING' ? 'In progress' : info.label;
                         const depth = step.depth ?? 0;
                         const isSubStep = depth > 0;
                         const isDeviation = displayStatus === 'DEVIATION';
                         const isNotStarted = displayStatus === 'NOT_STARTED';
-                        const isOutstandingMandatory = step.requiredBehavior === 'must' && !isDeviation
-                          && displayStatus !== 'COMPLETED';
+                        // The groups this row sits in: a group's steps follow it, one level deeper
+                        const enclosing = enclosingGroups(arr, i);
+                        const enclosingGroupDepths = enclosing.map((r) => r.depth ?? 0);
+                        // A step of a collapsed group is hidden
+                        if (enclosing.some(isCollapsed)) return null;
+                        const collapsed = isCollapsed(step);
+                        // A collapsed group shows its steps as small status dots, split by the groups nested in it
+                        const dotSegments: { name: string | null; rows: JourneyStep[] }[] = [];
+                        if (collapsed) {
+                          const end = arr.findIndex((r, j) => j > i && (r.depth ?? 0) <= depth);
+                          for (let j = i + 1; j < (end < 0 ? arr.length : end); j++) {
+                            if (arr[j].group) continue;
+                            // the outermost group between this one and the step, if any
+                            const inner = enclosingGroups(arr, j).filter((g) => (g.depth ?? 0) > depth).pop();
+                            const name = inner?.stepName ?? null;
+                            const last = dotSegments[dotSegments.length - 1];
+                            if (last && last.name === name) last.rows.push(arr[j]);
+                            else dotSegments.push({ name, rows: [arr[j]] });
+                          }
+                        }
+                        const groupInstance = step.group ? cycleView.shownInstances.get(step.actionId) : undefined;
 
                         return (
                           <div
                             key={`${proto.protocolInstanceId}-j-${i}`}
-                            className={`flex gap-3 py-2.5 ${
-                              isDeviation ? 'rounded-lg bg-red-50 border border-red-200'
-                                : isOutstandingMandatory ? 'rounded-lg bg-purple-50 border border-purple-100'
-                                : ''
-                            }`}
+                            className="relative flex gap-3 py-2.5"
                             style={{ paddingLeft: `${depth * 24}px` }}
                           >
-                            <div className="flex flex-col items-center">
-                              {isNotStarted ? (
+                            {/* A line down the side of a group's steps, one per enclosing group: 2px wide, centred on the
+                                group's 16px arrow (8px in), so it carries on the line drawn below that arrow */}
+                            {enclosingGroupDepths.map((g) => (
+                              <div
+                                key={`rail-${g}`}
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-y-0 w-0.5 bg-indigo-200"
+                                style={{ left: `${g * 24 + 7}px` }}
+                              />
+                            ))}
+                            {step.group && !collapsed && (
+                              // An open group's line: from below its arrow (10px padding + 2px + 16px arrow + 4px) to
+                              // the bottom of its row, where its steps' line carries on
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute bottom-0 w-0.5 rounded-t bg-indigo-200"
+                                style={{ left: `${depth * 24 + 7}px`, top: '32px' }}
+                              />
+                            )}
+                            <div className="relative flex flex-col items-center">
+                              {step.group ? (
+                                // A group has no event of its own: an expand / collapse arrow, not a status dot
+                                <button
+                                    type="button"
+                                    className="mt-0.5 flex items-center text-indigo-600 hover:text-indigo-800"
+                                    aria-expanded={!collapsed}
+                                    title={collapsed ? 'Show its steps' : 'Hide its steps'}
+                                    onClick={() => toggleGroup(step)}
+                                  >
+                                    {collapsed
+                                      ? <ChevronRightIcon className="h-4 w-4" />
+                                      : <ChevronDownIcon className="h-4 w-4" />}
+                                  </button>
+                              ) : isNotStarted ? (
                                 <div className="mt-1 h-3.5 w-3.5 rounded-full border-2 border-gray-300 bg-white" />
                               ) : (
                                 <div className={`mt-1 ${isSubStep ? 'h-3 w-3' : 'h-3.5 w-3.5'} rounded-full ${info.dot}`} />
                               )}
-                              {i < arr.length - 1 && <div className="w-px flex-1 bg-gray-200" />}
+                              {!(step.group && !collapsed) && i < arr.length - 1 && (
+                                <div className="w-px flex-1 bg-gray-200" />
+                              )}
                             </div>
-                            <div className="min-w-0 pb-1 flex-1">
+                            <div className="relative min-w-0 pb-1 flex-1">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <p className={`${isSubStep ? 'text-sm' : 'text-base'} font-semibold ${isNotStarted ? 'text-gray-400' : 'text-gray-900'}`}>{step.stepName}</p>
-                                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${info.bg} ${info.text}`}>
-                                  {info.label}
-                                </span>
+                                <p className={`${
+                                  step.group
+                                    ? `text-sm font-bold uppercase tracking-wide ${isNotStarted ? 'text-gray-400' : 'text-indigo-700'}`
+                                    : `${isSubStep ? 'text-sm' : 'text-base'} font-semibold ${isNotStarted ? 'text-gray-400' : 'text-gray-900'}`
+                                }`}>{step.stepName}</p>
+                                {/* A group's status is its chip below, not a badge */}
+                                {!step.group && (
+                                  <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${info.bg} ${info.text}`}>
+                                    {statusLabel}
+                                  </span>
+                                )}
+                                {step.group && (
+                                  <button type="button" onClick={() => toggleGroup(step)}
+                                    className="text-xs text-indigo-600 hover:underline">
+                                    {collapsed ? `Show ${groupInstance?.totalSteps ?? ''} steps` : 'Hide steps'}
+                                  </button>
+                                )}
+                                {dotSegments.length > 0 && (
+                                  <span className="flex items-center gap-1" aria-label="Its steps">
+                                    {dotSegments.map((seg, k) => (
+                                      <span key={k} className="flex items-center gap-1">
+                                        {k > 0 && <span aria-hidden="true" className="mx-0.5 h-3 w-px bg-gray-300" />}
+                                        <span className={`flex items-center gap-1 ${seg.name ? 'rounded-full bg-indigo-50 px-1 py-0.5 ring-1 ring-inset ring-indigo-200' : ''}`}
+                                          title={seg.name ?? undefined}>
+                                          {seg.rows.map((r, m) => {
+                                            const st = JOURNEY_STATUS[r.status as JourneyDisplayStatus] ?? JOURNEY_STATUS.NOT_STARTED;
+                                            return (
+                                              <span key={m} title={`${seg.name ? `${seg.name} › ` : ''}${r.stepName}: ${st.label}`}
+                                                className={`h-2.5 w-2.5 rounded-full ${r.status === 'NOT_STARTED' ? 'border-2 border-gray-300 bg-white' : st.dot}`} />
+                                            );
+                                          })}
+                                        </span>
+                                      </span>
+                                    ))}
+                                  </span>
+                                )}
                                 {step.requiredBehavior === 'must' && (
                                   <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-purple-100 text-purple-700">
                                     Mandatory
                                   </span>
                                 )}
 
-                                {step.completionCount > 1 && (
+                                {!step.group && step.completionCount > 1 && (
                                   <span className="text-xs text-gray-400">×{step.completionCount}</span>
                                 )}
                               </div>
-                              <div className="mt-1 flex flex-wrap items-center gap-2">
+                              {step.group && (cycleView.offeredInstances.get(step.actionId)?.length ?? 0) > 0 && (
+                                <GroupInstanceList
+                                  instances={cycleView.offeredInstances.get(step.actionId)!}
+                                  shownInstanceId={cycleView.shownInstances.get(step.actionId)?.groupInstanceId ?? null}
+                                  onShow={(groupInstanceId) =>
+                                    setCycleSelection((current) => ({ ...current, [step.actionId]: groupInstanceId }))}
+                                />
+                              )}
+                              {!step.group && <div className="mt-1 flex flex-wrap items-center gap-2">
                                 {step.dueDate && (step.status === 'MISSED' || step.status === 'OVERDUE' || isPending) && (
                                   <span className="text-xs text-gray-500">Due: {formatDate(step.dueDate)}</span>
                                 )}
@@ -529,7 +718,7 @@ export default function PatientDetail() {
                                 {(step.facilityName || step.facilityId) && (
                                   <span className="text-xs text-gray-500">Facility: {step.facilityName || step.facilityId}</span>
                                 )}
-                              </div>
+                              </div>}
                               {isDeviation && step.description && (
                                 <p className="mt-1 text-xs text-red-600">{step.description}</p>
                               )}
@@ -545,15 +734,35 @@ export default function PatientDetail() {
                           <h4 className="mb-2 text-xs font-semibold uppercase text-gray-500">Deviations</h4>
                           {protoDeviations.length > 0 ? (
                             <div className="space-y-2">
-                              {protoDeviations.map((d) => (
-                                <div key={`dev-${d.deviationId}`} className="rounded-lg border border-gray-200 p-3">
-                                  <span className={`text-xs font-bold ${d.deviationType === 'OVERDUE' ? 'text-amber-600' : d.deviationType === 'ORDER_VIOLATION' ? 'text-purple-600' : 'text-red-600'}`}>
-                                    {d.deviationType === 'OVERDUE' ? '⚠' : d.deviationType === 'ORDER_VIOLATION' ? '🔀' : '🔴'} {d.deviationType}
-                                  </span>
-                                  <p className="mt-1 text-sm font-medium text-gray-900">{d.description || d.stepName || d.actionId || 'Unknown Step'}</p>
-                                  <p className="text-xs text-gray-500">Detected: {formatDate(d.detectedAt)}</p>
-                                </div>
-                              ))}
+                              {protoDeviations.map((d) => {
+                                const visit = groupPathLabel(d.groupPath);
+                                const shown = cycleView.isShown(d.stepInstanceId);
+                                return (
+                                  <div key={`dev-${d.deviationId}`} className="rounded-lg border border-gray-200 p-3">
+                                    <span className={`text-xs font-bold ${d.deviationType === 'OVERDUE' ? 'text-amber-600' : d.deviationType === 'ORDER_VIOLATION' ? 'text-purple-600' : 'text-red-600'}`}>
+                                      {d.deviationType === 'OVERDUE' ? '⚠' : d.deviationType === 'ORDER_VIOLATION' ? '🔀' : '🔴'} {d.deviationType}
+                                    </span>
+                                    <p className="mt-1 text-sm font-medium text-gray-900">{d.description || d.stepName || d.actionId || 'Unknown Step'}</p>
+                                    {visit && (
+                                      <p className="text-xs text-gray-600">
+                                        In {visit}
+                                        {shown ? (
+                                          <span className="ml-1 text-gray-400">· shown above</span>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            onClick={() => setCycleSelection((current) => ({ ...current, ...selectionFor(d.groupPath) }))}
+                                            className="ml-1 text-blue-600 hover:text-blue-700 hover:underline"
+                                          >
+                                            · Show this visit
+                                          </button>
+                                        )}
+                                      </p>
+                                    )}
+                                    <p className="text-xs text-gray-500">Detected: {formatDate(d.detectedAt)}</p>
+                                  </div>
+                                );
+                              })}
                             </div>
                           ) : (
                             <p className="py-3 text-center text-xs text-gray-400">No deviations found.</p>
@@ -575,6 +784,9 @@ export default function PatientDetail() {
                                     </span>
                                   </div>
                                   <p className="mt-1 text-sm font-medium text-gray-900">{d.description || d.stepName || d.actionId || 'Unknown Step'}</p>
+                                  {groupPathLabel(d.groupPath) && (
+                                    <p className="text-xs text-gray-600">In {groupPathLabel(d.groupPath)}</p>
+                                  )}
                                   <p className="text-xs text-gray-500">Detected: {formatDate(d.detectedAt)}</p>
                                 </div>
                               ))}
@@ -627,6 +839,7 @@ export default function PatientDetail() {
                             <thead>
                               <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
                                 <th className="pb-2 pr-4">Action</th>
+                                <th className="pb-2 pr-4">Visit</th>
                                 <th className="pb-2 pr-4">State</th>
                                 <th className="pb-2 pr-4">Due Date</th>
                                 <th className="pb-2 pr-4">Completed</th>
@@ -637,6 +850,7 @@ export default function PatientDetail() {
                               {detail.data.steps.map((s) => (
                                 <tr key={s.stepInstanceId} className="hover:bg-gray-50">
                                   <td className="py-2 pr-4 font-medium text-gray-900">{s.actionId}</td>
+                                  <td className="py-2 pr-4 text-gray-600">{groupPathLabel(s.groupPath) || '—'}</td>
                                   <td className="py-2 pr-4">
                                     <StatusBadge label={stepDisplayStatus(s)} color={STATE_COLORS[stepDisplayStatus(s)]} />
                                   </td>
@@ -660,3 +874,18 @@ export default function PatientDetail() {
     </>
   );
 }
+
+/** The step-group rows that enclose row i of a journey: a group's steps follow its row with a greater depth. */
+function enclosingGroups<T extends { group?: boolean; depth?: number }>(rows: T[], i: number): T[] {
+  const groups: T[] = [];
+  let level = rows[i].depth ?? 0;
+  for (let j = i - 1; j >= 0 && level > 0; j--) {
+    const d = rows[j].depth ?? 0;
+    if (d < level) {
+      if (rows[j].group) groups.push(rows[j]);
+      level = d;
+    }
+  }
+  return groups;
+}
+

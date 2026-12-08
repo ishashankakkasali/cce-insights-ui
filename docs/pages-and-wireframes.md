@@ -159,6 +159,46 @@
 | Click patient row | Navigate to `/compliance/patients/{patientId}` |
 | Switch compliance filter tabs | Re-query patient list with `status` parameter |
 
+**Step groups in the Service Workflow Compliance tree** (`buildWorkflowTree`). A step group, such as
+a visit, has no step data of its own. It shows as a container (`group: true` in the action order)
+whenever a step inside it, at any depth, has data:
+- A group inside a group, such as a consultation inside a visit, is nested inside it. It is not shown
+  as a second card beside it, and its steps are not lifted to the top level.
+- Its children are listed as **Steps (n)**. A step's children are **Sub-actions (n)**. `n` counts
+  every step below, at any depth; a group inside it is not counted.
+- Its header shows its own figures from step analytics `groups[]`: how often it opened, for how many
+  patients, and how many of those had every step so far done. For example: `step group · 150 opened
+  for 105 patients · 40% completed (60/150)`. Against an API without `groups[]`, it shows only
+  "step group".
+- A step inside a group, at any depth, can repeat once per visit. So it is measured per time it was
+  expected (`completedStepInstanceCount / stepInstanceCount`), with its patients alongside:
+  `30/150 times · 21/105 patients`. A step outside every group is measured per patient, against the
+  patients who completed the step before it, as before: `50 of 105 patients completed`. Every count
+  shows its unit.
+- A step with no data is still left out. A step below it hangs on its nearest shown ancestor: a step
+  with data, or a group. A protocol without groups, such as Kenya SHA, shows as before.
+
+Example, the Rwanda outpatient protocol:
+
+```
+● Registration                                    48%
+    50 of 105 patients completed · 55 missing
+● Outpatient Visit   step group · 150 opened for 105 patients · 40% completed (60/150)
+    STEPS (10)
+    ● Patient Visit                  100%  140/140 times · 97/97 patients
+    ● Vitals Recording                20%  30/150 times · 21/105 patients
+    ○ Clinical Consultation  step group · 120 opened for 83 patients · 75% completed (90/120)
+        STEPS (8)
+        ● Clinical Consultation      83%  100/120 times · 73/83 patients
+        ● Chief Complaints          100%  60/60 times · 43/43 patients
+        ● History of Present Illness 100% 12/12 times · 9/9 patients
+        ● Laboratory Order          100%  40/40 times · 31/31 patients
+            ● Laboratory Results     56%  14/25 times · 12/20 patients
+        ● Clinical Diagnosis         32%  38/118 times · 27/82 patients
+        ● Treatment Prescription    100%  30/30 times · 23/23 patients
+        ● Referral                  100%  18/18 times · 15/15 patients
+```
+
 ---
 
 ## 3. Protocol Analytics
@@ -231,6 +271,25 @@
 | Late | `timelinessDistribution.completedLate` | Count (completed + SLA overdue/missed), highlighted amber |
 | Avg vs Due | `avgDaysToComplete` | Average of `completed_at − due_date` in days, shown as "N d early" / "N d late" (negative = before the due date) |
 | Median | `medianDaysToComplete` | Median days (tooltip) |
+
+The table shows two counts for each step:
+- **Patients Completed** (`completedCount / totalInstances`) counts patients. A patient counts once,
+  however many visits they had.
+- **Visits Completed** (`completedStepInstanceCount / stepInstanceCount`) counts step instances. A step
+  in a step group that repeats, such as one visit per day, has one per visit. So this shows how often
+  it is done per visit. A patient who did vitals in visit 1 and skipped it in visits 2 to 5 counts as
+  completed under Patients Completed, but only 1/5 here.
+
+**Step Groups card.** It is shown below the table when the protocol has step groups. It has one row
+per group, in protocol order:
+
+| Column | Source | Notes |
+|--------|--------|-------|
+| Group | `groups[].title` | With the group's action id |
+| Patients | `patientCount` | Patients with at least one instance |
+| Instances | `instanceCount` | Each time the group opened, such as each visit. Also shown per patient. |
+| Completed | `completedInstanceCount` | Every step in it so far done, nested groups' steps included, or recorded complete |
+| Rate | `completionRate` | Bar; 0–1 from the API, shown ×100 |
 
 ---
 
@@ -335,6 +394,62 @@
 
 Every journey step is listed. An untriggered action — `status` `NOT_STARTED` with no `stepStatus` — shows as **Not Started** (gray). A step that exists but is still outstanding with no breached deadline also arrives as `NOT_STARTED`, but with `stepStatus: 'NOT_STARTED'`; the page renders it as **Pending** (blue).
 
+### Step groups
+
+A step group is a set of steps that belong together, such as one visit. The protocol defines it. Its
+row in the journey has a **Step group** badge, and its steps follow it, one level deeper.
+
+Under the group's name, each of its instances is listed, in the order they opened. A group that
+repeats, such as one visit per day, has one instance per cycle. Each instance shows:
+- a number (`#1`, `#2`, …), when the group opened more than once;
+- its status: **Completed**, **In progress** (still open), **Overdue** or **Missed** (the group's own
+  deadline);
+- how many of its steps are done, such as `1/2 steps`. Steps in a group nested inside it count too;
+- the day it opened.
+
+**One cycle at a time.** The steps under a group show one of its instances, not all of them merged:
+- By default, the latest instance is shown.
+- When a group has more than one instance, each instance is a button. Click one to show its steps.
+  The shown instance has a blue ring.
+- The group's badge, and each step's badge, time, SLA badge, practitioner and facility, come from the
+  shown instance.
+- A step with nothing in the shown instance reads **Not started**.
+- A nested group, such as a consultation inside a visit, lists only its instances inside the shown
+  visit. It is numbered from `#1` inside each visit. With none in that visit, it reads **Not started**.
+- A step under another step, such as lab results under lab order, follows the group around them both.
+- Deviation highlights count only step instances in the shown instances, or in no group.
+- Picking another protocol goes back to the latest instances.
+- An API without `instances[]` on step rows still works: the steps then merge every cycle, as before.
+
+- A link can open the page at a visit: `?visit=groupActionId:groupInstanceId,…`. The Deviations page
+  uses it.
+
+An instance is named by its number and the day it opened, such as `#2 · Nov 3, 2026`. A group that
+opened once shows only the day.
+
+An open group reads **In progress** rather than Pending. A group that never opened is
+**Not started**, and follows the visibility rules above like an untriggered step. The protocol's
+`x/y steps` count and its deviation count still cover every cycle, and leave groups out. When a
+group has more than one instance, the header says so: `3/3 steps · all visits`.
+
+**Which visit.** Other parts of the page name the visit a step instance is in, from its `groupPath`,
+such as `Outpatient Visit #2 (Sep 6, 2026) › Clinical Consultation`:
+- Each card in **Deviations** says "In …" for a step in a group. When that visit isn't the one shown,
+  **Show this visit** shows it. Otherwise the card says "shown above".
+- The **Step Details** table has a **Visit** column.
+
+Example: a patient with two visits. The first visit is done. The second has history recorded but not
+BP. Visit #2 is shown, as the latest:
+
+```
+● Visit                       [In progress] [Step group]
+  [#1 · Nov 2, 2026 · Completed · 2/2 steps] ((#2 · Nov 3, 2026 · In progress · 1/2 steps))
+  ● History                   [Completed]
+  ● Blood Pressure            [Pending]
+```
+
+Clicking `#1` shows the first visit: Visit and both steps read **Completed**.
+
 ### Timeliness badges
 
 Each completed journey step shows a timeliness badge read from the CCE 2.0.0 status pair:
@@ -407,6 +522,10 @@ never for an optional step) shows no timeliness badge. 1.x's `EARLY` has no 2.0.
 │         │  └───────────────────────────────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
+
+> **Step groups:** the Deviation List has a **Visit** column, such as `Outpatient Visit #2
+> (Sep 6, 2026)`, for a step in a step group, and `—` otherwise. The patient link opens the patient at
+> that visit.
 
 ---
 

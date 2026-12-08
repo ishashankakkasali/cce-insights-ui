@@ -4,6 +4,43 @@
 
 ## Unreleased
 
+### Step groups (CCE-135)
+
+Follows cce-insights-service's step-group change. A step group is a set of steps that belong
+together, such as one visit.
+
+- **Patient Detail → Protocol Journey:** a group's row has a **Step group** badge. Under it, each of
+  its instances is listed: its number, its status (Completed, In progress, Overdue or Missed), how
+  many of its steps are done, and the day it opened. Before, a group showed as a step that never
+  started.
+- **One visit at a time:** the steps under a group show one of its instances, the latest by default.
+  Click an instance (`#1`, `#2`, …) to show that visit's steps: their status, time, SLA, practitioner
+  and facility. A nested group lists only its instances inside the shown visit. Before, a step merged
+  every visit, such as "Patient Visit ×2". Needs cce-insights-service's `instances[]` on journey
+  rows; without it, steps merge every visit as before.
+- **Which visit** (needs cce-insights-service's `groupPath`):
+  - Patient Detail: each deviation says which visit it is in, such as "In Outpatient Visit #2
+    (Sep 6, 2026)", with **Show this visit**. The Step Details table has a Visit column.
+  - Deviations: the list has a Visit column, and the patient link opens that visit.
+- Group instances are named by number and day, such as `#2 · Sep 6, 2026`.
+- The header's `x/y steps` says `· all visits` when a group has more than one instance, since the
+  journey shows one at a time.
+- **Protocol Analytics:** the step table counts patients (**Patients Completed**) and visits
+  (**Visits Completed**) apart. A new **Step Groups** card shows each group's patients, instances
+  and completed instances.
+- The protocol's `x/y steps` count leaves groups out.
+- **Compliance → Service Workflow Compliance:** a group shows as a container labelled "step group".
+  Before, a group was left out and its steps were lifted to the nearest step above them, or to the
+  top level.
+  - A group inside a group, such as a consultation inside a visit, is nested inside it.
+  - A group's header shows how often it opened, for how many patients, and how many of those were
+    completed (needs cce-insights-service's step-analytics `groups[]`).
+  - A step inside a group is measured per time it was expected, with its patients alongside, such as
+    `30/150 times · 21/105 patients`. A step outside every group is measured per patient, as before.
+    Every count shows its unit.
+  - A group's children are "Steps", a step's "Sub-actions"; their count leaves groups out.
+  - A protocol without groups, such as Kenya SHA, shows as before, apart from the units.
+
 ### CCE 2.0.0 step status model
 
 Follows cce-insights-service `release-2.0.0`, where a step carries two independent statuses —
