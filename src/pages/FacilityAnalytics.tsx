@@ -1,11 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PageHeader } from '../components/shared/PageHeader';
 import { MetricCard } from '../components/shared/MetricCard';
 import { ProtocolFilter } from '../components/shared/ProtocolFilter';
 import { Card } from '../components/shared/Card';
 import { LoadingSpinner } from '../components/shared/LoadingSpinner';
 import { ErrorAlert } from '../components/shared/ErrorAlert';
-import { CursorPagination } from '../components/shared/CursorPagination';
 import { useFacilityRanking } from '../hooks/useFacilities';
 import { useDashboardComplianceSummary } from '../hooks/useDashboard';
 import { useAtRiskHotspots } from '../hooks/usePatients';
@@ -14,18 +13,30 @@ import { RANK_BY_OPTIONS, SORT_ORDER_OPTIONS } from '../config';
 import type { RankBy, SortOrder } from '../api/types';
 
 // The ranking lists every known facility, active or not, and the search box filters it
-// client-side, so ask for all of them instead of the API's default page of 50.
+// client-side, so ask for all of them instead of the API's default page of 50 and page the
+// filtered list here.
 const FACILITY_RANKING_LIMIT = 1000;
+const FACILITY_RANKING_PAGE_SIZE = 15;
 
 export default function FacilityAnalytics() {
   const [protocolId, setProtocolId] = useState('');
   const [rankBy, setRankBy] = useState<RankBy>('complianceRate');
   const [order, setOrder] = useState<SortOrder>('desc');
-  const [cursor, setCursor] = useState<string | undefined>();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
 
-  const ranking = useFacilityRanking({ rankBy, order, cursor, limit: FACILITY_RANKING_LIMIT, protocolDefinitionId: protocolId || undefined });
+  const ranking = useFacilityRanking({ rankBy, order, limit: FACILITY_RANKING_LIMIT, protocolDefinitionId: protocolId || undefined });
+  const filteredFacilities = useMemo(() => {
+    const facilities = ranking.data?.data ?? [];
+    if (!search) return facilities;
+    const query = search.toLowerCase();
+    return facilities.filter((f) => (f.facilityName ?? f.facilityId).toLowerCase().includes(query));
+  }, [ranking.data, search]);
+  const totalPages = Math.max(1, Math.ceil(filteredFacilities.length / FACILITY_RANKING_PAGE_SIZE));
+  // A date or protocol change can shrink the list below the current page.
+  const currentPage = Math.min(page, totalPages);
+  const facilitiesOnPage = filteredFacilities.slice(
+    (currentPage - 1) * FACILITY_RANKING_PAGE_SIZE, currentPage * FACILITY_RANKING_PAGE_SIZE);
   const hotspots = useAtRiskHotspots({ limit: 10 });
   const complianceSummary = useDashboardComplianceSummary();
   const facilityMetrics = complianceSummary.data?.facilities;
@@ -69,13 +80,13 @@ export default function FacilityAnalytics() {
       <div className="mb-4 flex flex-wrap items-end gap-4">
         <div>
           <label className="mb-1 block text-xs font-medium text-gray-500">Protocol</label>
-          <ProtocolFilter value={protocolId} onChange={(v) => { setProtocolId(v); setCursor(undefined); setPage(1); }} />
+          <ProtocolFilter value={protocolId} onChange={(v) => { setProtocolId(v); setPage(1); }} />
         </div>
         <div className="flex gap-2 items-end">
           {RANK_BY_OPTIONS.map((opt) => (
             <button
               key={opt.value}
-              onClick={() => { setRankBy(opt.value as RankBy); setCursor(undefined); setPage(1); }}
+              onClick={() => { setRankBy(opt.value as RankBy); setPage(1); }}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                 rankBy === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
@@ -88,7 +99,7 @@ export default function FacilityAnalytics() {
           {SORT_ORDER_OPTIONS.map((opt) => (
             <button
               key={opt.value}
-              onClick={() => { setOrder(opt.value as SortOrder); setCursor(undefined); setPage(1); }}
+              onClick={() => { setOrder(opt.value as SortOrder); setPage(1); }}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                 order === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
@@ -104,7 +115,7 @@ export default function FacilityAnalytics() {
             type="text"
             placeholder="Enter facility name..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-56 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
@@ -128,13 +139,7 @@ export default function FacilityAnalytics() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {ranking.data.data
-                    .filter((f) => {
-                      if (!search) return true;
-                      const name = (f.facilityName ?? f.facilityId).toLowerCase();
-                      return name.includes(search.toLowerCase());
-                    })
-                    .map((f) => {
+                  {facilitiesOnPage.map((f) => {
                     // Same rule as the Active/Inactive tiles: events or protocol steps in the period.
                     const isInactive = !f.active;
                     return (
@@ -179,13 +184,36 @@ export default function FacilityAnalytics() {
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> 50–79%</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-500" /> &lt; 50%</span>
             </div>
-            <CursorPagination
-              hasMore={ranking.data.pagination.has_more}
-              nextCursor={ranking.data.pagination.next_cursor}
-              onNext={(c) => { setCursor(c); setPage((p) => p + 1); }}
-              onReset={() => { setCursor(undefined); setPage(1); }}
-              currentPage={page}
-            />
+            {/* Pagination — client-side over the search-filtered list (same as Practitioner Analytics) */}
+            <div className="flex items-center justify-between border-t border-gray-100 pt-3 mt-2">
+              <p className="text-xs text-gray-500">Page {currentPage} of {totalPages} ({filteredFacilities.length} results)</p>
+              <div className="flex gap-2">
+                {currentPage > 1 && (
+                  <button
+                    onClick={() => setPage(1)}
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    ⟪ First
+                  </button>
+                )}
+                {currentPage > 1 && (
+                  <button
+                    onClick={() => setPage(currentPage - 1)}
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    ← Previous
+                  </button>
+                )}
+                {currentPage < totalPages && (
+                  <button
+                    onClick={() => setPage(currentPage + 1)}
+                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                  >
+                    Next →
+                  </button>
+                )}
+              </div>
+            </div>
           </>
         ) : null}
       </Card>
