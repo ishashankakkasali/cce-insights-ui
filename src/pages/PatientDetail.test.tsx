@@ -45,7 +45,7 @@ vi.mock('../hooks/usePatients', () => ({
         protocolInstanceId: 'pi-1',
         protocolCanonical: 'http://x/PlanDefinition/visits|1.0',
         status: 'ACTIVE',
-        complianceRate: 75,
+        complianceRate: 80,
         journey,
         timeline: [],
       }],
@@ -53,7 +53,13 @@ vi.mock('../hooks/usePatients', () => ({
     isLoading: false,
     error: null,
   }),
-  usePatientProtocolTracking: () => ({ data: [], isLoading: false, error: null }),
+  // Step records, as the patient list counts them: registration, history twice and bp once are
+  // done out of 5 (bp in the second visit is still awaited).
+  usePatientProtocolTracking: () => ({
+    data: [{ protocolInstanceId: 'pi-1', protocolCanonical: 'http://x/PlanDefinition/visits|1.0', enrolledAt: '2026-11-02T09:00:00Z',
+      status: 'ACTIVE', complianceRate: 80, stepsCompleted: 4, totalSteps: 5 }],
+    isLoading: false, error: null,
+  }),
   usePatientProtocolTrackingDetail: () => none,
   usePatientDeviations: () => ({ data: deviations, isLoading: false, error: null }),
   usePatientIntelligenceDeliveries: () => ({ data: [], isLoading: false, error: null }),
@@ -149,12 +155,12 @@ describe('PatientDetail — step groups in the Protocol Journey', () => {
     expect(within(bpRow()).getByText('ON TIME')).toBeInTheDocument();
   });
 
-  it('counts steps only, not the group, in the protocol header, and says the count covers all visits', () => {
+  it('shows the step records as the patient list does, and says the count covers all visits', () => {
     renderPage();
-    // registration, history and bp are steps. The visit is not.
-    expect(screen.getAllByText('3/3 steps').length).toBeGreaterThan(0);
-    expect(screen.queryByText('4/4 steps')).not.toBeInTheDocument();
-    expect(screen.getByText(/3\/3 steps\s*· all visits/)).toBeInTheDocument();
+    // Step records (history done twice counts twice), as on the patient list, not the 3 distinct steps.
+    expect(screen.getAllByText('4/5 steps').length).toBeGreaterThan(0);
+    expect(screen.queryByText('3/3 steps')).not.toBeInTheDocument();
+    expect(screen.getByText(/4\/5 steps\s*· all visits/)).toBeInTheDocument();
   });
 
   it('says which visit a deviation is in, and shows that visit when asked', () => {
