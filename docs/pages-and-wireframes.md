@@ -15,12 +15,12 @@
 5. [Patient Detail](#5-patient-detail)
 6. [Deviations](#6-deviations)
 7. [Event Volume](#7-event-volume)
-8. [Source Comparison](#8-source-comparison)
+8. [Source Comparison](#8-source-comparison) (by URL only)
 9. [Facility Analytics](#9-facility-analytics)
 10. [Practitioner Analytics](#10-practitioner-analytics)
 11. [Intelligence](#11-intelligence)
 12. [Ingestion Pipeline](#12-ingestion-pipeline)
-13. [Exports](#13-exports)
+13. [Exports](#13-exports) (not reachable)
 14. [Shared Components](#14-shared-components)
 
 ---
@@ -40,7 +40,7 @@
 | `GET /v1/insights/deviations/trends` | Deviation trend sparkline |
 | `GET /v1/insights/events/trends` | Event volume trend sparkline |
 | `GET /v1/insights/lookups/protocols` | Protocol list for selectors |
-| `GET /v1/insights/lookups/facilities` | Facility list for global filter |
+| `GET /v1/insights/lookups/facilities` | Facility list (ID and name) for facility selectors |
 
 ### Wireframe
 
@@ -62,7 +62,7 @@
 │ │ Patients │  │   ╱╲    ╱╲                  │ │   ▄▄▆▆██▇▇▆▆▄▄██▆▆    │   │
 │ │ Events   │  │  ╱  ╲──╱  ╲──╱╲            │ │   Encounter ■           │   │
 │ │ Ingestion│  │ ╱              ╲           │ │   Observation ■         │   │
-│ │ Exports  │  │ overdue ── missed ──       │ │   Condition ■           │   │
+│ │          │  │ overdue ── missed ──       │ │   Condition ■           │   │
 │ │          │  └─────────────────────────────┘ └─────────────────────────┘   │
 │ └──────────┘                                                                 │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -102,6 +102,10 @@
 | `GET /v1/insights/protocols/{id}/compliance-summary` | Protocol-level compliance metrics |
 | `GET /v1/insights/facilities/{id}/compliance-summary` | Facility-level compliance metrics |
 | `GET /v1/insights/protocols/{id}/patients` | Patient list by compliance status |
+| `GET /v1/insights/lookups/facilities` | Facility dropdown options |
+
+The **Facility** dropdown lists each facility by name, sorted by name. Names come from the facility
+table, then the facility's events, then the ID (see the service's `api-reference.md`, "Facility names").
 
 ### Wireframe
 
@@ -442,6 +446,10 @@ such as `Outpatient Visit #2 (Sep 6, 2026) › Clinical Consultation`:
   **Show this visit** shows it. Otherwise the card says "shown above".
 - The **Step Details** table has a **Visit** column.
 
+**Intelligence Alerts.** The panel beside **Deviations** is kept, but no alerts are wired to it yet,
+so it always reads "No alerts found." It used to repeat every deviation with a hardcoded
+"Notification Sent" badge.
+
 Example: a patient with two visits. The first visit is done. The second has history recorded but not
 BP. Visit #2 is shown, as the latest:
 
@@ -587,16 +595,19 @@ never for an optional step) shows no timeliness badge. 1.x's `EARLY` has no 2.0.
 │         │  │ Procedure        │   360 │  2.9%      │ █                    │ │
 │         │  └───────────────────────────────────────────────────────────────┘ │
 │         │                                                                    │
-│         │  [Compare Sources →]                                               │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
+
+**Volume Trends → By Resource Type** draws one series per resource type seen in any period of the
+range, largest first. A period without a type counts it as 0. (Each period in `events/trends` lists
+only the types it had, so the series can't be taken from the first period.)
 
 ### Tab Panels (within Events page)
 
 | Tab | Content | API |
 |-----|---------|-----|
 | By Resource Type | Bar chart + table with counts and percentages | `events/by-resource-type` |
-| By Facility | Table: facility, total events, resource type sub-groups | `events/by-facility` |
+| By Facility | Table: facility name (ID beneath when they differ), total events, resource type sub-groups | `events/by-facility` |
 | By Practitioner | Table: practitioner ref, display name, facility, event counts | `events/by-practitioner` |
 | By Source | Table: source system, total events, status breakdown | `events/by-source` |
 | Processing Quality | Stacked bar chart per source: MATCHED/ZERO_MATCH/DUPLICATE | `events/processing-quality` |
@@ -607,6 +618,9 @@ never for an optional step) shows no timeliness badge. 1.x's `EARLY` has no 2.0.
 
 **Route:** `/events/source-comparison`  
 **Purpose:** Compare two source systems for event overlap and unique events.
+
+Nothing links here any more: the Events page's **Compare Sources** link was removed. The route still
+works when opened directly.
 
 ### APIs Used
 
@@ -690,6 +704,9 @@ never for an optional step) shows no timeliness badge. 1.x's `EARLY` has no 2.0.
 │         │  └───────────────────────────────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
+
+**Non-Compliant Hotspots** names each facility the way the ranking does: the facility table first,
+then the facility's events, then the ID. The service sends the name as `facilityName`.
 
 ---
 
@@ -824,8 +841,13 @@ never for an optional step) shows no timeliness badge. 1.x's `EARLY` has no 2.0.
 
 ## 13. Exports
 
-**Route:** `/exports`  
+**Route:** `/exports` (not registered)  
 **Purpose:** Download compliance data as CSV or JSON with filter options.
+
+> **Removed from the app.** The sidebar entry and the `/exports` route are gone, so the page can't be
+> opened. `src/pages/Exports.tsx` and `src/api/exports.ts` are kept so it can be turned back on: add
+> the route in `App.tsx` and the entry in `components/layout/Sidebar.tsx`. The description below is
+> of the page as it was.
 
 ### APIs Used
 
