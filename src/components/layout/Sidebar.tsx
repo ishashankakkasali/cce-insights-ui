@@ -7,7 +7,6 @@ import {
   BuildingOffice2Icon,
   UserGroupIcon,
   CogIcon,
-  ArrowDownTrayIcon,
   BoltIcon,
 } from '@heroicons/react/24/outline';
 
@@ -21,7 +20,6 @@ const NAV_ITEMS = [
   { to: '/intelligence', label: 'Intelligence', icon: BoltIcon },
   { to: '/events', label: 'Events', icon: SignalIcon },
   { to: '/ingestion', label: 'Ingestion', icon: CogIcon },
-  { to: '/exports', label: 'Exports', icon: ArrowDownTrayIcon },
 ];
 
 export function Sidebar() {

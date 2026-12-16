@@ -398,6 +398,8 @@ export interface ResourceTypeCount {
 
 export interface FacilityEventCount {
   facilityId: string;
+  /** From the facility table, else the facility's events; the ID when neither names it. */
+  facilityName?: string | null;
   totalEvents: number;
   byResourceType: { resourceType: string; count: number }[];
 }
