@@ -17,7 +17,6 @@ const SourceComparison = lazy(() => import('./pages/SourceComparison'));
 const FacilityAnalytics = lazy(() => import('./pages/FacilityAnalytics'));
 const PractitionerAnalytics = lazy(() => import('./pages/PractitionerAnalytics'));
 const IngestionPipeline = lazy(() => import('./pages/IngestionPipeline'));
-const Exports = lazy(() => import('./pages/Exports'));
 const Intelligence = lazy(() => import('./pages/Intelligence'));
 const CcnDeviations = lazy(() => import('./pages/CcnDeviations'));
 const CcnFacilityAnalytics = lazy(() => import('./pages/CcnFacilityAnalytics'));
@@ -59,7 +58,6 @@ function ProtectedLayout() {
               <Route path="/practitioners" element={<PractitionerAnalytics />} />
               <Route path="/ingestion" element={<IngestionPipeline />} />
               <Route path="/intelligence" element={<Intelligence />} />
-              <Route path="/exports" element={<Exports />} />
               {/* CCN View */}
               <Route path="/ccn" element={<Dashboard />} />
               <Route path="/ccn/deviations" element={<CcnDeviations />} />
