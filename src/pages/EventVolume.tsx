@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { PageHeader } from '../components/shared/PageHeader';
 import { MetricCard } from '../components/shared/MetricCard';
 import { Card } from '../components/shared/Card';
@@ -221,12 +220,6 @@ export default function EventVolume() {
             </Card>
           )}
         </div>
-      </div>
-
-      <div className="mt-4">
-        <Link to="/events/source-comparison" className="text-sm font-medium text-blue-600 hover:text-blue-700">
-          Compare Sources →
-        </Link>
       </div>
     </>
   );
