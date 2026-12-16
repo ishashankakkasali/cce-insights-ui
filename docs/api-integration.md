@@ -410,7 +410,8 @@ export interface FacilityEventCount {
 export interface PractitionerEventCount {
   practitionerRef: string;
   practitionerDisplay: string | null;
-  facilityId: string;
+  facilityId: string | null;
+  facilityName?: string | null; // facility table name, else event name, else the ID
   totalEvents: number;
   byResourceType: { resourceType: string; count: number }[];
 }
