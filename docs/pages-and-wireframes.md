@@ -434,7 +434,13 @@ opened once shows only the day.
 An open group reads **In progress** rather than Pending. A group that never opened is
 **Not started**, and follows the visibility rules above like an untriggered step. The protocol's
 `x/y steps` count and its deviation count still cover every cycle, and leave groups out. When a
-group has more than one instance, the header says so: `3/3 steps · all visits`.
+group has more than one instance, the header says so: `4/5 steps · all visits`.
+
+The `x/y steps` count, on the protocol header and its card under **Protocols**, is the one the
+patient list shows: step records done out of all recorded, from `protocol-tracking`
+(`stepsCompleted`/`totalSteps`). A step done 8 times counts 8, and a step not yet started has no
+record. The compliance rate beside it is worked out from the same count. It shows once
+`protocol-tracking` has loaded.
 
 **Which visit.** Other parts of the page name the visit a step instance is in, from its `groupPath`,
 such as `Outpatient Visit #2 (Sep 6, 2026) › Clinical Consultation`:
@@ -604,7 +610,7 @@ only the types it had, so the series can't be taken from the first period.)
 |-----|---------|-----|
 | By Resource Type | Bar chart + table with counts and percentages | `events/by-resource-type` |
 | By Facility | Table: facility name (ID beneath when they differ), total events, resource type sub-groups | `events/by-facility` |
-| By Practitioner | Table: practitioner ref, display name, facility, event counts | `events/by-practitioner` |
+| By Practitioner | Table: practitioner ref, display name, facility name (from the facility table, else the ID), event counts | `events/by-practitioner` |
 | By Source | Table: source system, total events, status breakdown | `events/by-source` |
 | Processing Quality | Stacked bar chart per source: MATCHED/ZERO_MATCH/DUPLICATE | `events/processing-quality` |
 

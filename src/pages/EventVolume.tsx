@@ -164,7 +164,7 @@ export default function EventVolume() {
                           <tr key={p.practitionerRef} className="hover:bg-gray-50">
                             <td className="py-2 pr-4 font-medium text-gray-900">{p.practitionerRef}</td>
                             <td className="py-2 pr-4 text-gray-600">{p.practitionerDisplay || '—'}</td>
-                            <td className="py-2 pr-4 text-gray-600">{p.facilityId}</td>
+                            <td className="py-2 pr-4 text-gray-600">{p.facilityName || p.facilityId || '—'}</td>
                             <td className="py-2">{formatNumber(p.totalEvents)}</td>
                           </tr>
                         ))}

@@ -407,7 +407,8 @@ export interface FacilityEventCount {
 export interface PractitionerEventCount {
   practitionerRef: string;
   practitionerDisplay: string | null;
-  facilityId: string;
+  facilityId: string | null;
+  facilityName?: string | null;
   totalEvents: number;
   byResourceType: { resourceType: string; count: number }[];
 }
