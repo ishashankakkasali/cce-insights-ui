@@ -771,29 +771,7 @@ export default function PatientDetail() {
 
                         <div className="mt-4 md:mt-0 md:pl-4">
                           <h4 className="mb-2 text-xs font-semibold uppercase text-gray-500">Intelligence Alerts</h4>
-                          {protoDeviations.length > 0 ? (
-                            <div className="space-y-2">
-                              {protoDeviations.map((d) => (
-                                <div key={`alert-${d.deviationId}`} className="rounded-lg border border-gray-200 p-3">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className={`text-xs font-bold ${d.deviationType === 'OVERDUE' ? 'text-amber-600' : d.deviationType === 'ORDER_VIOLATION' ? 'text-purple-600' : 'text-red-600'}`}>
-                                      {d.deviationType === 'OVERDUE' ? '⚠' : d.deviationType === 'ORDER_VIOLATION' ? '🔀' : '🔴'} {d.deviationType}
-                                    </span>
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-200 flex-shrink-0">
-                                      ✓ Notification Sent
-                                    </span>
-                                  </div>
-                                  <p className="mt-1 text-sm font-medium text-gray-900">{d.description || d.stepName || d.actionId || 'Unknown Step'}</p>
-                                  {groupPathLabel(d.groupPath) && (
-                                    <p className="text-xs text-gray-600">In {groupPathLabel(d.groupPath)}</p>
-                                  )}
-                                  <p className="text-xs text-gray-500">Detected: {formatDate(d.detectedAt)}</p>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="py-3 text-center text-xs text-gray-400">No alerts found.</p>
-                          )}
+                          <p className="py-3 text-center text-xs text-gray-400">No alerts found.</p>
                         </div>
                       </div>
                     </div>

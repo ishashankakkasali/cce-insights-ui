@@ -165,7 +165,7 @@ describe('PatientDetail — step groups in the Protocol Journey', () => {
       groupPath: [{ groupActionId: 'visit', groupName: 'Visit', groupInstanceId: 'g0', number: 1, openedAt: '2026-11-02T09:00:00Z' }],
     });
     renderPage();
-    // The Deviations panel's card; demo-dev also lists each deviation under Intelligence Alerts.
+    // The Deviations panel's card.
     const card = screen.getAllByText('Blood Pressure was late')[0].parentElement!;
     expect(within(card).getByText(/In Visit #1 \(Nov 2, 2026\)/)).toBeInTheDocument();
 
