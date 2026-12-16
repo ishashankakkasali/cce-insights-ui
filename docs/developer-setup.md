@@ -166,7 +166,7 @@ cce-insights-ui/
 │   │   ├── compliance.ts       # Protocol/facility compliance + patients
 │   │   ├── deviations.ts       # Deviations + intelligence
 │   │   ├── events.ts           # Event volume, trends, processing quality
-│   │   ├── exports.ts          # Export URL builder
+│   │   ├── exports.ts          # Export URL builder (Exports page is not routed)
 │   │   ├── facilities.ts       # Facility ranking
 │   │   ├── ingestion.ts        # Ingestion funnel, rejections, quality, loss
 │   │   ├── lookups.ts          # Protocol, facility, practitioner, source, patient lookups
@@ -406,7 +406,6 @@ Step-by-step sequence for a live demo:
 | Individual patient journey | `/compliance/patients/{id}` → timeline + events |
 | Deviation trend analysis | `/deviations` → trends chart + by-action table |
 | Event volume by source | `/events` → By Source tab |
-| Source system duplication | `/events/source-comparison` → select two sources |
+| Source system duplication | `/events/source-comparison` (open by URL) → select two sources |
 | Facility performance comparison | `/facilities` → ranking chart |
 | Ingestion health check | `/ingestion` → funnel + rejection reasons |
-| Data export | `/exports` → configure + download |
