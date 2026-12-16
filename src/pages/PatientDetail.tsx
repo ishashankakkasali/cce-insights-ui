@@ -10,8 +10,8 @@ import { usePatientTimeline, usePatientProtocolTracking, usePatientProtocolTrack
 import { formatDate, formatDateTime } from '../utils/dates';
 import { formatPercentage } from '../utils/formatters';
 import { STATUS_COLORS, STATE_COLORS } from '../utils/colors';
-import type { ProtocolInstanceStatus, JourneyStep, GroupInstance, StepDisplayStatus } from '../api/types';
-import { groupInstanceLabel, isUntriggered, stepDisplayStatus, stepsOnly } from '../utils/stepStatus';
+import type { ProtocolInstanceStatus, JourneyStep, GroupInstance, StepDisplayStatus, ProtocolTracking } from '../api/types';
+import { groupInstanceLabel, isUntriggered, stepDisplayStatus } from '../utils/stepStatus';
 import {
   groupInstanceName, groupPathLabel, selectionFor, selectionFromParam, showCycles, type CycleSelection,
 } from '../utils/groupCycles';
@@ -123,6 +123,15 @@ function reorderByRequestedProtocol<T extends { protocolInstanceId: string }>(it
   const [requested] = reordered.splice(idx, 1);
   reordered.unshift(requested);
   return reordered;
+}
+
+/**
+ * The protocol's step count, as the patient list shows it: step records done out of all recorded
+ * (a step done 8 times counts 8), the count its compliance rate is worked out from. None until the
+ * protocol tracking loads, rather than a different count that then changes.
+ */
+function stepRecordCount(tracking: ProtocolTracking | undefined): { completed: number; total: number } | null {
+  return tracking ? { completed: tracking.stepsCompleted, total: tracking.totalSteps } : null;
 }
 
 function isReferralInitiated(step: JourneyStep): boolean {
@@ -362,8 +371,7 @@ export default function PatientDetail() {
                 const title = trackingMatch?.protocolTitle || proto.protocolCanonical;
                 const docArtifact = trackingMatch?.relatedArtifact?.find((a) => a.type === 'documentation');
                 const thumbnailUrl = docArtifact?.extension?.find((e) => e.url === 'http://openphc.org/fhir/thumbnail')?.valueCode;
-                const journeySteps = stepsOnly(proto.journey ?? []);
-                const completedCount = journeySteps.filter((s) => s.status === 'COMPLETED').length;
+                const stepCount = stepRecordCount(trackingMatch);
                 const protoDeviationCount = (deviations.data ?? []).filter((d) => d.protocolInstanceId === proto.protocolInstanceId).length;
 
                 return (
@@ -391,7 +399,7 @@ export default function PatientDetail() {
                     <p className="mt-1.5 truncate text-sm font-semibold text-gray-900">{title}</p>
                     <p className="truncate text-xs text-gray-500">{proto.protocolCanonical}</p>
                     <div className="mt-1.5 flex items-center gap-2">
-                      <span className="text-xs text-gray-500">{completedCount}/{journeySteps.length} steps</span>
+                      {stepCount && <span className="text-xs text-gray-500">{stepCount.completed}/{stepCount.total} steps</span>}
                       <span className="text-xs font-medium text-gray-700">{formatPercentage(proto.complianceRate)}</span>
                       {protoDeviationCount > 0 && (
                         <span className="ml-auto inline-flex items-center rounded-full bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700">
@@ -418,8 +426,7 @@ export default function PatientDetail() {
               const docArtifact = trackingMatch?.relatedArtifact?.find((a) => a.type === 'documentation');
               const thumbnailUrl = docArtifact?.extension?.find((e) => e.url === 'http://openphc.org/fhir/thumbnail')?.valueCode;
               const journeySteps = proto.journey ?? [];
-              const countedSteps = stepsOnly(journeySteps);
-              const completedCount = countedSteps.filter((s) => s.status === 'COMPLETED').length;
+              const stepCount = stepRecordCount(trackingMatch);
               const protoDeviations = (deviations.data ?? []).filter((d) => d.protocolInstanceId === proto.protocolInstanceId);
               const protoOutbound = journeySteps.filter(isReferralInitiated);
               const protoInbound = journeySteps.filter(isReferralClosed);
@@ -492,11 +499,13 @@ export default function PatientDetail() {
                           {protoDeviations.length} deviation{protoDeviations.length > 1 ? 's' : ''}
                         </span>
                       )}
-                      <span className="text-xs text-gray-500">
-                        {completedCount}/{countedSteps.length} steps
-                        {/* The journey shows one visit at a time; these counts cover them all. */}
-                        {coversSeveralVisits && <> · all visits</>}
-                      </span>
+                      {stepCount && (
+                        <span className="text-xs text-gray-500">
+                          {stepCount.completed}/{stepCount.total} steps
+                          {/* The journey shows one visit at a time; these counts cover them all. */}
+                          {coversSeveralVisits && <> · all visits</>}
+                        </span>
+                      )}
                       <span className="text-xs font-medium text-gray-700">{formatPercentage(proto.complianceRate)}</span>
                     </div>
                   </div>
