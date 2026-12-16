@@ -121,7 +121,12 @@ export default function EventVolume() {
                       <tbody className="divide-y divide-gray-100">
                         {byFacility.data.data.map((f) => (
                           <tr key={f.facilityId} className="hover:bg-gray-50">
-                            <td className="py-2 pr-4 font-medium text-gray-900">{f.facilityId}</td>
+                            <td className="py-2 pr-4">
+                              <div className="font-medium text-gray-900">{f.facilityName ?? f.facilityId}</div>
+                              {f.facilityName && f.facilityName !== f.facilityId && (
+                                <div className="text-xs text-gray-500">{f.facilityId}</div>
+                              )}
+                            </td>
                             <td className="py-2 pr-4">{formatNumber(f.totalEvents)}</td>
                             <td className="py-2 text-gray-600">{f.byResourceType.map((r) => `${r.resourceType}: ${r.count}`).join(', ')}</td>
                           </tr>
