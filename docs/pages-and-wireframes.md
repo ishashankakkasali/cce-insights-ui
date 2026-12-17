@@ -610,7 +610,7 @@ only the types it had, so the series can't be taken from the first period.)
 |-----|---------|-----|
 | By Resource Type | Bar chart + table with counts and percentages | `events/by-resource-type` |
 | By Facility | Table: facility name (ID beneath when they differ), total events, resource type sub-groups | `events/by-facility` |
-| By Practitioner | Table: practitioner ref, display name, facility name (from the facility table, else the ID), event counts | `events/by-practitioner` |
+| By Practitioner | Table: practitioner ID (the reference without its `Practitioner/` prefix), display name, facility name (from the facility table, else the ID), event counts | `events/by-practitioner` |
 | By Source | Table: source system, total events, status breakdown | `events/by-source` |
 | Processing Quality | Stacked bar chart per source: MATCHED/ZERO_MATCH/DUPLICATE | `events/processing-quality` |
 
@@ -709,6 +709,8 @@ works when opened directly.
 
 **Non-Compliant Hotspots** names each facility the way the ranking does: the facility table first,
 then the facility's events, then the ID. The service sends the name as `facilityName`.
+The service returns every facility in one response, so the page shows them 10 at a time with
+First / Previous / Next buttons.
 
 ---
 
