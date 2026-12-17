@@ -17,6 +17,8 @@ import type { RankBy, SortOrder } from '../api/types';
 // filtered list here.
 const FACILITY_RANKING_LIMIT = 1000;
 const FACILITY_RANKING_PAGE_SIZE = 15;
+// The hotspots endpoint returns every facility in one response (it ignores limit), so page it here.
+const HOTSPOTS_PAGE_SIZE = 10;
 
 export default function FacilityAnalytics() {
   const [protocolId, setProtocolId] = useState('');
@@ -37,7 +39,14 @@ export default function FacilityAnalytics() {
   const currentPage = Math.min(page, totalPages);
   const facilitiesOnPage = filteredFacilities.slice(
     (currentPage - 1) * FACILITY_RANKING_PAGE_SIZE, currentPage * FACILITY_RANKING_PAGE_SIZE);
-  const hotspots = useAtRiskHotspots({ limit: 10 });
+  const [hotspotPage, setHotspotPage] = useState(1);
+  const hotspots = useAtRiskHotspots();
+  const allHotspots = hotspots.data?.data ?? [];
+  const hotspotTotalPages = Math.max(1, Math.ceil(allHotspots.length / HOTSPOTS_PAGE_SIZE));
+  // A date change can shrink the list below the current page.
+  const hotspotCurrentPage = Math.min(hotspotPage, hotspotTotalPages);
+  const hotspotsOnPage = allHotspots.slice(
+    (hotspotCurrentPage - 1) * HOTSPOTS_PAGE_SIZE, hotspotCurrentPage * HOTSPOTS_PAGE_SIZE);
   const complianceSummary = useDashboardComplianceSummary();
   const facilityMetrics = complianceSummary.data?.facilities;
   // Total is every known facility (the facility table plus any seen only in events); active ones have
@@ -233,7 +242,7 @@ export default function FacilityAnalytics() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {hotspots.data.data.map((h) => {
+                  {hotspotsOnPage.map((h) => {
                     const compliancePct = h.onTrack.percentage;
                     const barColor = compliancePct >= 80 ? 'bg-green-500' : compliancePct >= 50 ? 'bg-amber-500' : 'bg-red-500';
                     return (
@@ -257,6 +266,35 @@ export default function FacilityAnalytics() {
                   })}
                 </tbody>
               </table>
+            </div>
+            <div className="flex items-center justify-between border-t border-gray-100 pt-3 mt-2">
+              <p className="text-xs text-gray-500">Page {hotspotCurrentPage} of {hotspotTotalPages} ({allHotspots.length} results)</p>
+              <div className="flex gap-2">
+                {hotspotCurrentPage > 1 && (
+                  <button
+                    onClick={() => setHotspotPage(1)}
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    ⟪ First
+                  </button>
+                )}
+                {hotspotCurrentPage > 1 && (
+                  <button
+                    onClick={() => setHotspotPage(hotspotCurrentPage - 1)}
+                    className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    ← Previous
+                  </button>
+                )}
+                {hotspotCurrentPage < hotspotTotalPages && (
+                  <button
+                    onClick={() => setHotspotPage(hotspotCurrentPage + 1)}
+                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                  >
+                    Next →
+                  </button>
+                )}
+              </div>
             </div>
           </>
         ) : null}
