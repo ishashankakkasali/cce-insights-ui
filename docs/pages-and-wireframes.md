@@ -709,6 +709,8 @@ works when opened directly.
 
 **Non-Compliant Hotspots** names each facility the way the ranking does: the facility table first,
 then the facility's events, then the ID. The service sends the name as `facilityName`.
+The service returns every facility in one response, so the page shows them 10 at a time with
+First / Previous / Next buttons.
 
 ---
 
