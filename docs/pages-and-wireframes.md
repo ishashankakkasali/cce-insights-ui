@@ -3,6 +3,12 @@
 > **CCE Insights UI** — Page-by-page design reference with ASCII wireframes  
 > Each page maps to one or more Insights Service API endpoints. Compliance categories are binary: **Compliant** (`on_track`) and **Non-Compliant** (`non_compliant`).
 > Default date range: **90 days** (`VITE_DEFAULT_DATE_RANGE_DAYS`).
+>
+> **Facility names that repeat.** Wherever a facility is named (tables, lists, the patient timeline, the Compliance facility
+> dropdown), its ID is added only when another facility has the same name (case and spaces ignored): beneath the name in
+> tables and lists, in brackets in dropdowns and inline text, and after the county in the Facility Ranking and
+> Non-Compliant Hotspots (`Embu County · <ID>`; the hotspots API gives the county as `districtName`). A unique name is shown alone. Duplicates are found across the facility lookup and the rows on the
+> page (`useIsDuplicateFacilityName`, `FacilityName`).
 
 ---
 
@@ -609,7 +615,7 @@ only the types it had, so the series can't be taken from the first period.)
 | Tab | Content | API |
 |-----|---------|-----|
 | By Resource Type | Bar chart + table with counts and percentages | `events/by-resource-type` |
-| By Facility | Table: facility name (ID beneath when they differ), total events, resource type sub-groups | `events/by-facility` |
+| By Facility | Table: facility name (ID beneath only when another facility has the same name), total events, resource type sub-groups | `events/by-facility` |
 | By Practitioner | Table: practitioner ID (the reference without its `Practitioner/` prefix), display name, facility name (from the facility table, else the ID), event counts | `events/by-practitioner` |
 | By Source | Table: source system, total events, status breakdown | `events/by-source` |
 | Processing Quality | Stacked bar chart per source: MATCHED/ZERO_MATCH/DUPLICATE | `events/processing-quality` |
