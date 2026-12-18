@@ -550,6 +550,8 @@ export interface ProcessingQuality {
 
 export interface AtRiskHotspot {
   facilityId: string;
+  facilityName?: string;
+  districtName?: string | null;  // county from the facility table; null when not set
   totalPatients: number;
   onTrack: { count: number; percentage: number };
   atRisk: { count: number; percentage: number };

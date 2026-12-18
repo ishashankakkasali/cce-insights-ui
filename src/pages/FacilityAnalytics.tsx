@@ -8,6 +8,7 @@ import { ErrorAlert } from '../components/shared/ErrorAlert';
 import { useFacilityRanking } from '../hooks/useFacilities';
 import { useDashboardComplianceSummary } from '../hooks/useDashboard';
 import { useAtRiskHotspots } from '../hooks/usePatients';
+import { useIsDuplicateFacilityName } from '../hooks/useFacilityNames';
 import { formatNumber, formatPercentage } from '../utils/formatters';
 import { RANK_BY_OPTIONS, SORT_ORDER_OPTIONS } from '../config';
 import type { RankBy, SortOrder } from '../api/types';
@@ -39,6 +40,8 @@ export default function FacilityAnalytics() {
   const currentPage = Math.min(page, totalPages);
   const facilitiesOnPage = filteredFacilities.slice(
     (currentPage - 1) * FACILITY_RANKING_PAGE_SIZE, currentPage * FACILITY_RANKING_PAGE_SIZE);
+  // The ranking holds every known facility, so it decides which names are shared (shown with their ID).
+  const isDuplicateName = useIsDuplicateFacilityName(ranking.data?.data);
   const [hotspotPage, setHotspotPage] = useState(1);
   const hotspots = useAtRiskHotspots();
   const allHotspots = hotspots.data?.data ?? [];
@@ -155,8 +158,8 @@ export default function FacilityAnalytics() {
                     <tr key={f.facilityId} className="hover:bg-gray-50">
                       <td className="py-2 pr-4 font-bold text-gray-400">{f.rank > 0 ? f.rank : '—'}</td>
                       <td className="py-2 pr-4">
-                        <div className="font-medium text-gray-900">{f.facilityName ?? f.facilityId}</div>
-                        {f.districtName && <div className="text-xs text-gray-500">{f.districtName}</div>}
+                        <FacilityCell facilityId={f.facilityId} facilityName={f.facilityName} districtName={f.districtName}
+                          showId={isDuplicateName(f.facilityName)} />
                       </td>
                       <td className="py-2 pr-4">{formatNumber(f.totalEnrollments)}</td>
                       <td className="py-2 pr-4">
@@ -247,7 +250,10 @@ export default function FacilityAnalytics() {
                     const barColor = compliancePct >= 80 ? 'bg-green-500' : compliancePct >= 50 ? 'bg-amber-500' : 'bg-red-500';
                     return (
                       <tr key={h.facilityId} className="hover:bg-gray-50">
-                        <td className="py-2.5 pr-4 font-medium text-gray-900">{h.facilityName ?? h.facilityId}</td>
+                        <td className="py-2.5 pr-4">
+                          <FacilityCell facilityId={h.facilityId} facilityName={h.facilityName} districtName={h.districtName}
+                            showId={isDuplicateName(h.facilityName)} />
+                        </td>
                         <td className="py-2.5 pr-4">{formatNumber(h.totalPatients)}</td>
                         <td className="py-2.5 pr-4 w-48">
                           <div className="flex items-center gap-2">
@@ -299,6 +305,23 @@ export default function FacilityAnalytics() {
           </>
         ) : null}
       </Card>
+    </>
+  );
+}
+
+/** A facility's name, with its county beneath and, when another facility has the same name, its ID after the county. */
+function FacilityCell({ facilityId, facilityName, districtName, showId }: {
+  facilityId: string;
+  facilityName?: string | null;
+  districtName?: string | null;
+  showId: boolean;
+}) {
+  const id = showId && facilityName && facilityName !== facilityId ? facilityId : null;
+  const subline = [districtName, id].filter(Boolean).join(' · ');
+  return (
+    <>
+      <div className="font-medium text-gray-900">{facilityName ?? facilityId}</div>
+      {subline && <div className="text-xs text-gray-500">{subline}</div>}
     </>
   );
 }

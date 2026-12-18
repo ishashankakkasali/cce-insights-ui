@@ -65,6 +65,7 @@ vi.mock('../hooks/usePatients', () => ({
   usePatientIntelligenceDeliveries: () => ({ data: [], isLoading: false, error: null }),
 }));
 vi.mock('../hooks/useProtocols', () => ({ useActionOrder: () => none }));
+vi.mock('../hooks/useLookups', () => ({ useFacilityLookup: () => none }));
 
 function renderPage() {
   // jsdom has no matchMedia. The page reads it to pick its desktop layout.

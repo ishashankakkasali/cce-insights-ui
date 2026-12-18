@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FacilityAnalytics from './FacilityAnalytics';
-import type { FacilityRanking } from '../api/types';
+import type { AtRiskHotspot, FacilityRanking } from '../api/types';
 
 // Every facility in the facility table is listed. One has activity in the period, one does not.
 const twoFacilities: FacilityRanking[] = [
@@ -18,6 +18,7 @@ const twoFacilities: FacilityRanking[] = [
   },
 ];
 let rankings: FacilityRanking[] = twoFacilities;
+let hotspots: AtRiskHotspot[] = [];
 
 function inactiveFacility(index: number): FacilityRanking {
   const number = String(index).padStart(2, '0');
@@ -41,14 +42,16 @@ vi.mock('../hooks/useDashboard', () => ({
   }),
 }));
 vi.mock('../hooks/usePatients', () => ({
-  useAtRiskHotspots: () => ({ data: { data: [] }, isLoading: false, error: null }),
+  useAtRiskHotspots: () => ({ data: { data: hotspots }, isLoading: false, error: null }),
 }));
 vi.mock('../hooks/useLookups', () => ({
   useProtocols: () => ({ data: [], isLoading: false }),
+  useFacilityLookup: () => ({ data: [] }),
 }));
 
 beforeEach(() => {
   rankings = twoFacilities;
+  hotspots = [];
 });
 
 function renderPage() {
@@ -100,6 +103,32 @@ describe('FacilityAnalytics — facilities from the facility table', () => {
     expect(screen.getByText('Page 2 of 2 (20 results)')).toBeInTheDocument();
     expect(screen.getByText('Dispensary 20')).toBeInTheDocument();
     expect(screen.queryByText('Dispensary 01')).not.toBeInTheDocument();
+  });
+
+  it('shows the ID beside the county only for facilities whose name another facility shares', () => {
+    rankings = [
+      ...twoFacilities,
+      { ...inactiveFacility(1), facilityId: 'FID-DUP-1', facilityName: 'Karuri Health Centre' },
+      { ...inactiveFacility(2), facilityId: 'FID-DUP-2', facilityName: 'KARURI HEALTH CENTRE ', districtName: 'Kiambu County' },
+    ];
+    renderPage();
+    expect(screen.getByText('Embu County · FID-DUP-1')).toBeInTheDocument();
+    expect(screen.getByText('Kiambu County · FID-DUP-2')).toBeInTheDocument();
+    // A unique name keeps just its county.
+    const unique = screen.getByText('Ena Dispensary').closest('td') as HTMLElement;
+    expect(unique.textContent).not.toContain('FID-14-116996-6');
+  });
+
+  it('shows each hotspot with the county the hotspots API gives', () => {
+    hotspots = [{
+      facilityId: 'FID-14-114740-0', facilityName: 'Embu County Referral Hospital', districtName: 'Embu County', totalPatients: 4,
+      onTrack: { count: 2, percentage: 50 }, atRisk: { count: 0, percentage: 0 }, nonCompliant: { count: 2, percentage: 50 },
+    }];
+    renderPage();
+    const hotspotsCard = screen.getByText('Non-Compliant Hotspots').closest('div.rounded-xl, div[class*="rounded"]')!.parentElement as HTMLElement;
+    const matches = within(hotspotsCard).getAllByText('Embu County Referral Hospital');
+    const row = matches[matches.length - 1].closest('td') as HTMLElement;
+    expect(row.textContent).toContain('Embu County');
   });
 
   it('searches the whole list and goes back to the first page', () => {
