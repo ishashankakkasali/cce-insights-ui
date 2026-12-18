@@ -21,12 +21,12 @@
 5. [Patient Detail](#5-patient-detail)
 6. [Deviations](#6-deviations)
 7. [Event Volume](#7-event-volume)
-8. [Source Comparison](#8-source-comparison) (by URL only)
+8. [Source Comparison](#8-source-comparison)
 9. [Facility Analytics](#9-facility-analytics)
 10. [Practitioner Analytics](#10-practitioner-analytics)
 11. [Intelligence](#11-intelligence)
 12. [Ingestion Pipeline](#12-ingestion-pipeline)
-13. [Exports](#13-exports) (not reachable)
+13. [Exports](#13-exports)
 14. [Shared Components](#14-shared-components)
 
 ---
@@ -68,7 +68,7 @@
 │ │ Patients │  │   ╱╲    ╱╲                  │ │   ▄▄▆▆██▇▇▆▆▄▄██▆▆    │   │
 │ │ Events   │  │  ╱  ╲──╱  ╲──╱╲            │ │   Encounter ■           │   │
 │ │ Ingestion│  │ ╱              ╲           │ │   Observation ■         │   │
-│ │          │  │ overdue ── missed ──       │ │   Condition ■           │   │
+│ │ Exports  │  │ overdue ── missed ──       │ │   Condition ■           │   │
 │ │          │  └─────────────────────────────┘ └─────────────────────────┘   │
 │ └──────────┘                                                                 │
 └──────────────────────────────────────────────────────────────────────────────┘
@@ -607,6 +607,7 @@ never for an optional step) shows no timeliness badge. 1.x's `EARLY` has no 2.0.
 │         │  │ Procedure        │   360 │  2.9%      │ █                    │ │
 │         │  └───────────────────────────────────────────────────────────────┘ │
 │         │                                                                    │
+│         │  [Compare Sources →]                                               │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -630,9 +631,6 @@ only the types it had, so the series can't be taken from the first period.)
 
 **Route:** `/events/source-comparison`  
 **Purpose:** Compare two source systems for event overlap and unique events.
-
-Nothing links here any more: the Events page's **Compare Sources** link was removed. The route still
-works when opened directly.
 
 ### APIs Used
 
@@ -855,13 +853,8 @@ First / Previous / Next buttons.
 
 ## 13. Exports
 
-**Route:** `/exports` (not registered)  
+**Route:** `/exports`  
 **Purpose:** Download compliance data as CSV or JSON with filter options.
-
-> **Removed from the app.** The sidebar entry and the `/exports` route are gone, so the page can't be
-> opened. `src/pages/Exports.tsx` and `src/api/exports.ts` are kept so it can be turned back on: add
-> the route in `App.tsx` and the entry in `components/layout/Sidebar.tsx`. The description below is
-> of the page as it was.
 
 ### APIs Used
 

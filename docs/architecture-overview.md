@@ -126,6 +126,7 @@ flowchart TD
         P10[PractitionerAnalyticsPage]
         P11[IngestionPage]
         P12[IntelligencePage]
+        P13[ExportsPage]
     end
 
     subgraph "Components"
@@ -228,7 +229,7 @@ App (QueryClientProvider + FilterProvider)
 │   ├── SourceSystemTable (events per source)
 │   └── ProcessingQualityChart (MATCHED/ZERO_MATCH/DUPLICATE per source)
 │
-├── /events/source-comparison → SourceComparison (no link to it; open by URL)
+├── /events/source-comparison → SourceComparison
 │   ├── SourceSelector × 2 (sourceA, sourceB dropdowns via useLookups)
 │   ├── OverlapSummaryCards (unique, overlapping, percentages)
 │   ├── SourceTimelineChart (overlap visualization)
@@ -254,9 +255,11 @@ App (QueryClientProvider + FilterProvider)
 │   ├── RejectionReasonChart (bar — by rejection reason)
 │   ├── SourceQualityTable (per-source acceptance/rejection rates)
 │   └── PipelineLossCard (lost events count & rate)
+│
+└── /exports → Exports
+    ├── ExportConfigForm (format, protocol, facility, date range)
+    └── DownloadButton
 ```
-
-The Exports page (`src/pages/Exports.tsx`) is kept in the codebase but has no route or sidebar entry.
 
 ---
 
@@ -388,6 +391,7 @@ useQuery({
   <Route path="/practitioners" element={<PractitionerAnalytics />} />
   <Route path="/ingestion" element={<IngestionPipeline />} />
   <Route path="/intelligence" element={<Intelligence />} />
+  <Route path="/exports" element={<Exports />} />
 </Routes>
 ```
 
@@ -405,6 +409,7 @@ Intelligence    → /intelligence
 Patients        → /compliance/patients
 Events          → /events
 Ingestion       → /ingestion
+Exports         → /exports
 ```
 
 Icons from `@heroicons/react`: `ChartBarIcon`, `ClipboardDocumentCheckIcon`, `ExclamationTriangleIcon`, `SignalIcon`, `BuildingOffice2Icon`, `UserGroupIcon`, `CogIcon`, `ArrowDownTrayIcon`, `BoltIcon`.
