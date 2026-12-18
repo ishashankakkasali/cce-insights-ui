@@ -1162,8 +1162,6 @@ export function getPipelineLoss(params?: {
 
 ### 3.9 Exports
 
-> Not used: the Exports page has no route or sidebar entry. Kept so the page can be turned back on.
-
 ```typescript
 // src/api/exports.ts
 import { buildUrl } from './client';
@@ -1358,7 +1356,7 @@ export function useSourcesLookup() {
 ```
 
 > **Note:** Lookup hooks use a 5-minute `staleTime` since this reference data changes infrequently.
-> They power the protocol/facility/source selectors in the Compliance, Facility and Source Comparison pages,
+> They power protocol/facility/source selectors in Compliance, Export, Facility, and Source Comparison pages,
 > and the facility names on the Deviations pages.
 
 ### 4.5 Global Filters Hook
