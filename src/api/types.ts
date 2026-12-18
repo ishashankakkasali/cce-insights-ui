@@ -606,6 +606,8 @@ export interface FacilityLookup {
 export interface AtRiskHotspot {
   facilityId: string;
   facilityName?: string;
+  /** County/district from the facility table, as in the facility ranking; null when not set. */
+  districtName?: string | null;
   totalPatients: number;
   onTrack: { count: number; percentage: number };
   atRisk: { count: number; percentage: number };

@@ -9,6 +9,8 @@ import { StatusBadge } from '../components/shared/StatusBadge';
 import { usePatientTimeline, usePatientProtocolTracking, usePatientProtocolTrackingDetail, usePatientDeviations } from '../hooks/usePatients';
 import { formatDate, formatDateTime } from '../utils/dates';
 import { formatPercentage } from '../utils/formatters';
+import { useIsDuplicateFacilityName, facilityLabel } from '../hooks/useFacilityNames';
+import { FacilityName } from '../components/shared/FacilityName';
 import { STATUS_COLORS, STATE_COLORS } from '../utils/colors';
 import type { ProtocolInstanceStatus, JourneyStep, GroupInstance, StepDisplayStatus, ProtocolTracking } from '../api/types';
 import { groupInstanceLabel, isUntriggered, stepDisplayStatus } from '../utils/stepStatus';
@@ -145,6 +147,7 @@ function isReferralClosed(step: JourneyStep): boolean {
 }
 
 function ReferralTable({ title, steps, emptyLabel }: { title: string; steps: JourneyStep[]; emptyLabel: string }) {
+  const isDuplicateName = useIsDuplicateFacilityName(steps);
   return (
     <div>
       <p className="mb-1 text-[11px] font-medium uppercase text-gray-400">{title}</p>
@@ -170,7 +173,9 @@ function ReferralTable({ title, steps, emptyLabel }: { title: string; steps: Jou
                       </span>
                     ) : '—'}
                   </td>
-                  <td className="py-2 pr-4 text-gray-600">{step.facilityName || step.facilityId || '—'}</td>
+                  <td className="py-2 pr-4 text-gray-600">
+                    <FacilityName facilityId={step.facilityId} facilityName={step.facilityName} showId={isDuplicateName(step.facilityName)} />
+                  </td>
                   <td className="py-2 text-gray-600">{step.effectiveDateTime ? formatDateTime(step.effectiveDateTime) : '—'}</td>
                 </tr>
               ))
@@ -251,6 +256,7 @@ export default function PatientDetail() {
   const tracking = usePatientProtocolTracking(patientId);
   const timeline = usePatientTimeline(patientId);
   const deviations = usePatientDeviations(patientId, { skipDateFilter: true });
+  const isDuplicateName = useIsDuplicateFacilityName();
   const detail = usePatientProtocolTrackingDetail(patientId, showStepDetails ? selectedProtocolInstanceId ?? '' : '');
 
   // Whichever protocol the user came here for (clicked from the Patient
@@ -725,7 +731,9 @@ export default function PatientDetail() {
                                   <span className="text-xs text-gray-500">Practitioner: {step.practitioner}</span>
                                 )}
                                 {(step.facilityName || step.facilityId) && (
-                                  <span className="text-xs text-gray-500">Facility: {step.facilityName || step.facilityId}</span>
+                                  <span className="text-xs text-gray-500">Facility: {step.facilityName
+                                    ? facilityLabel(step.facilityId ?? '', step.facilityName, !!step.facilityId && isDuplicateName(step.facilityName))
+                                    : step.facilityId}</span>
                                 )}
                               </div>}
                               {isDeviation && step.description && (
