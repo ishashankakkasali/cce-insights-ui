@@ -131,6 +131,9 @@ const DEVIATION_BADGE: Record<DeviationType, { label: string; style: string }> =
  */
 const REPEAT_NOT_JUDGED = 'Not judged: CCE does not give a repeat of a step a deadline of its own yet';
 
+/** Why an event's SLA isn't shown when CCE gave it no verdict, such as a step with no time window. */
+const NOT_JUDGED = 'Not judged: CCE gave this event no deadline';
+
 /** How many of a step's events its panel shows before it scrolls. */
 const STEP_EVENTS_SHOWN = 5;
 
@@ -139,7 +142,8 @@ const STEP_EVENTS_SHOWN = 5;
  * place of the row's own details: when, from where, by whom, and at which facility. Past five events the table
  * scrolls inside the panel, so a step with a hundred events doesn't push the rest of the timeline
  * off the page. Only the first event's SLA is shown, and a later one's deviation only when it is an
- * order violation (see REPEAT_NOT_JUDGED).
+ * order violation (see REPEAT_NOT_JUDGED). An event says it has no deviation ("None") only when its
+ * SLA was judged: otherwise lateness wasn't checked, and it reads "—".
  */
 function StepEventList({ id, stepEvents: { events }, deviationTypes, isDuplicateName }: {
   id: string;
@@ -190,7 +194,10 @@ function StepEventList({ id, stepEvents: { events }, deviationTypes, isDuplicate
           {events.map((event, position) => {
             // The list is oldest first: the first event had the step's deadline, the rest are repeats
             const repeat = position > 0;
-            const late = !repeat && (event.slaStatus === 'OVERDUE' || event.slaStatus === 'MISSED');
+            // Whether CCE judged the event's timing: a first event with a verdict
+            const judged = !repeat && !!event.slaStatus;
+            const notJudgedWhy = repeat ? REPEAT_NOT_JUDGED : NOT_JUDGED;
+            const late = judged && (event.slaStatus === 'OVERDUE' || event.slaStatus === 'MISSED');
             // An event's deviations, each a badge: LATE already says a completed event was overdue
             const known = deviationTypes.get(event.stepInstanceId) ?? [];
             const types = known.filter((t) => !(late && t === 'OVERDUE'));
@@ -212,8 +219,7 @@ function StepEventList({ id, stepEvents: { events }, deviationTypes, isDuplicate
                     ) : late ? (
                       <span className="rounded px-1 py-px text-[10px] font-bold text-amber-700 bg-amber-100">LATE</span>
                     ) : (
-                      // Not judged yet
-                      <span className="text-slate-400">—</span>
+                      <span className="text-slate-400" title={NOT_JUDGED}>—</span>
                     )}
                   </td>
                   <td className={`${td} whitespace-nowrap`}>
@@ -230,10 +236,10 @@ function StepEventList({ id, stepEvents: { events }, deviationTypes, isDuplicate
                           Deviation<span className="sr-only">: {event.description}</span>
                         </span>
                       )}
-                      {types.length === 0 && !(known.length === 0 && event.description) && (repeat
-                        // Not "None": a repeat's lateness isn't checked, only its order
-                        ? <span className="text-slate-400" title={REPEAT_NOT_JUDGED}>—</span>
-                        : <span className="text-slate-400">None</span>)}
+                      {types.length === 0 && !(known.length === 0 && event.description) && (judged
+                        ? <span className="text-slate-400">None</span>
+                        // Not "None": its lateness wasn't checked, only its order
+                        : <span className="text-slate-400" title={notJudgedWhy}>—</span>)}
                     </span>
                   </td>
                 </tr>
