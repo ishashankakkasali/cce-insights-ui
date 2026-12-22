@@ -356,7 +356,9 @@ describe('PatientDetail — a step that received more than one event', () => {
     renderPage();
     fireEvent.click(within(screen.getByText('Vitals').parentElement!.parentElement!).getByRole('button', { name: /7 events/ }));
     const [, first, ...repeats] = within(screen.getByRole('table', { name: 'Its events' })).getAllByRole('row');
-    expect(within(first).getByText('None')).toBeInTheDocument();
+    // The first had no deadline either: no verdict, so no "None"
+    expect(within(first).queryByText('None')).not.toBeInTheDocument();
+    expect(within(first).getAllByTitle('Not judged: CCE gave this event no deadline')).toHaveLength(2);
     for (const row of repeats) {
       expect(within(row).queryByText('None')).not.toBeInTheDocument();
       // Its SLA and its deviation cells
