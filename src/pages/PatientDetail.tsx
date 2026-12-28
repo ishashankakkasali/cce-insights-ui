@@ -18,6 +18,8 @@ import {
   groupInstanceName, groupPathLabel, selectionFor, selectionFromParam, showCycles, type CycleSelection,
 } from '../utils/groupCycles';
 import { eventSpan, stepEvents, type StepEvents } from '../utils/stepEvents';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { COLUMN_INFO } from '../utils/metricDefinitions';
 
 // PENDING is a UI-only state: the step exists but its event has not arrived and no deadline has
 // been breached. The API reports it as NOT_STARTED, the same as an action with no step yet, and only
@@ -184,12 +186,12 @@ function StepEventList({ id, stepEvents: { events }, deviationTypes, isDuplicate
       <table className="w-full text-xs text-slate-600" aria-label="Its events">
         <thead>
           <tr>
-            <th scope="col" className={`${th} ${fit}`}>When</th>
-            <th scope="col" className={`${th} ${fit}`}>Source</th>
-            <th scope="col" className={`${th} ${fit}`}>Practitioner</th>
-            <th scope="col" className={`${th} ${fit}`}>Facility</th>
-            <th scope="col" className={`${th} ${fit}`}>SLA</th>
-            <th scope="col" className={th}>Deviation</th>
+            <th scope="col" className={`${th} ${fit}`}><HeaderWithInfo label="When" info={COLUMN_INFO.stepEvents.when} /></th>
+            <th scope="col" className={`${th} ${fit}`}><HeaderWithInfo label="Source" info={COLUMN_INFO.stepEvents.source} /></th>
+            <th scope="col" className={`${th} ${fit}`}><HeaderWithInfo label="Practitioner" info={COLUMN_INFO.stepEvents.practitioner} /></th>
+            <th scope="col" className={`${th} ${fit}`}><HeaderWithInfo label="Facility" info={COLUMN_INFO.stepEvents.facility} /></th>
+            <th scope="col" className={`${th} ${fit}`}><HeaderWithInfo label="SLA" info={COLUMN_INFO.stepEvents.sla} /></th>
+            <th scope="col" className={th}><HeaderWithInfo label="Deviation" info={COLUMN_INFO.stepEvents.deviation} /></th>
           </tr>
         </thead>
         <tbody>
@@ -300,10 +302,10 @@ function ReferralTable({ title, steps, emptyLabel }: { title: string; steps: Jou
         <table className="min-w-full text-sm">
           <thead>
             <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-              <th className="pb-2 pr-4">Step</th>
-              <th className="pb-2 pr-4">Source</th>
-              <th className="pb-2 pr-4">Facility</th>
-              <th className="pb-2">Date</th>
+              <th className="pb-2 pr-4"><HeaderWithInfo label="Step" info={COLUMN_INFO.referrals.step} /></th>
+              <th className="pb-2 pr-4"><HeaderWithInfo label="Source" info={COLUMN_INFO.referrals.source} /></th>
+              <th className="pb-2 pr-4"><HeaderWithInfo label="Facility" info={COLUMN_INFO.referrals.facility} /></th>
+              <th className="pb-2"><HeaderWithInfo label="Date" info={COLUMN_INFO.referrals.date} /></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -1019,12 +1021,12 @@ export default function PatientDetail() {
                           <table className="min-w-full text-sm">
                             <thead>
                               <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                                <th className="pb-2 pr-4">Action</th>
-                                <th className="pb-2 pr-4">Visit</th>
-                                <th className="pb-2 pr-4">State</th>
-                                <th className="pb-2 pr-4">Due Date</th>
-                                <th className="pb-2 pr-4">Completed</th>
-                                <th className="pb-2">Source</th>
+                                <th className="pb-2 pr-4"><HeaderWithInfo label="Action" info={COLUMN_INFO.stepDetails.action} /></th>
+                                <th className="pb-2 pr-4"><HeaderWithInfo label="Visit" info={COLUMN_INFO.stepDetails.visit} /></th>
+                                <th className="pb-2 pr-4"><HeaderWithInfo label="State" info={COLUMN_INFO.stepDetails.state} /></th>
+                                <th className="pb-2 pr-4"><HeaderWithInfo label="Due Date" info={COLUMN_INFO.stepDetails.dueDate} /></th>
+                                <th className="pb-2 pr-4"><HeaderWithInfo label="Completed" info={COLUMN_INFO.stepDetails.completed} /></th>
+                                <th className="pb-2"><HeaderWithInfo label="Source" info={COLUMN_INFO.stepDetails.source} /></th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">

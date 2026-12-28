@@ -18,6 +18,8 @@ import { INTERVAL_OPTIONS } from '../config';
 import { useIsDuplicateFacilityName } from '../hooks/useFacilityNames';
 import { useCursorPaging } from '../hooks/useCursorPaging';
 import { FacilityName } from '../components/shared/FacilityName';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { COLUMN_INFO } from '../utils/metricDefinitions';
 
 const EVENTS_TABLE_PAGE_SIZE = 20;
 
@@ -121,9 +123,9 @@ export default function EventVolume() {
                     <table className="min-w-full text-sm">
                       <thead>
                         <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                          <th className="pb-2 pr-4">Facility</th>
-                          <th className="pb-2 pr-4">Total Events</th>
-                          <th className="pb-2">Resource Types</th>
+                          <th className="pb-2 pr-4"><HeaderWithInfo label="Facility" info={COLUMN_INFO.eventsByFacility.facility} /></th>
+                          <th className="pb-2 pr-4"><HeaderWithInfo label="Total Events" info={COLUMN_INFO.eventsByFacility.totalEvents} /></th>
+                          <th className="pb-2"><HeaderWithInfo label="Resource Types" info={COLUMN_INFO.eventsByFacility.resourceTypes} /></th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
@@ -160,10 +162,10 @@ export default function EventVolume() {
                     <table className="min-w-full text-sm">
                       <thead>
                         <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                          <th className="pb-2 pr-4">Practitioner</th>
-                          <th className="pb-2 pr-4">Display Name</th>
-                          <th className="pb-2 pr-4">Facility</th>
-                          <th className="pb-2">Total Events</th>
+                          <th className="pb-2 pr-4"><HeaderWithInfo label="Practitioner" info={COLUMN_INFO.eventsByPractitioner.practitioner} /></th>
+                          <th className="pb-2 pr-4"><HeaderWithInfo label="Display Name" info={COLUMN_INFO.eventsByPractitioner.displayName} /></th>
+                          <th className="pb-2 pr-4"><HeaderWithInfo label="Facility" info={COLUMN_INFO.eventsByPractitioner.facility} /></th>
+                          <th className="pb-2"><HeaderWithInfo label="Total Events" info={COLUMN_INFO.eventsByPractitioner.totalEvents} /></th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
@@ -200,9 +202,9 @@ export default function EventVolume() {
                   <table className="min-w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                        <th className="pb-2 pr-4">Source</th>
-                        <th className="pb-2 pr-4">Total Events</th>
-                        <th className="pb-2">Resource Types</th>
+                        <th className="pb-2 pr-4"><HeaderWithInfo label="Source" info={COLUMN_INFO.eventsBySource.source} /></th>
+                        <th className="pb-2 pr-4"><HeaderWithInfo label="Total Events" info={COLUMN_INFO.eventsBySource.totalEvents} /></th>
+                        <th className="pb-2"><HeaderWithInfo label="By Status" info={COLUMN_INFO.eventsBySource.byStatus} /></th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
