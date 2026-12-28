@@ -31,7 +31,7 @@ function inactiveFacility(index: number): FacilityRanking {
 
 // The service pages and searches: the mocks do the same, so each page holds only its rows, and they
 // record what the page asked for.
-type PageParams = { limit?: number; cursor?: string; search?: string };
+type PageParams = { limit?: number; cursor?: string; search?: string; rankBy?: string; order?: string };
 let rankingCalls: PageParams[] = [];
 let hotspotCalls: PageParams[] = [];
 function servePage<T extends { facilityId: string; facilityName?: string | null }>(rows: T[], params: PageParams = {}) {
@@ -212,5 +212,23 @@ describe('FacilityAnalytics — facilities from the facility table', () => {
     expect(screen.getByText('Kiambu County · FID-H01')).toBeInTheDocument();
     const unique = screen.getByText('Unique Dispensary').closest('td') as HTMLElement;
     expect(unique.textContent).not.toContain('FID-H02');
+  });
+
+  it('sorts by facility name A to Z, then Z to A, and goes back to best first on leaving it', () => {
+    renderPage();
+    expect(screen.getByText('Best First')).toBeInTheDocument();
+    expect(screen.queryByText('Event Volume')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Facility Name'));
+    expect(rankingCalls[rankingCalls.length - 1]).toMatchObject({ rankBy: 'facilityName', order: 'asc', cursor: undefined });
+    expect(screen.queryByText('Best First')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('Z → A'));
+    expect(rankingCalls[rankingCalls.length - 1]).toMatchObject({ rankBy: 'facilityName', order: 'desc' });
+
+    fireEvent.click(screen.getByText('Deviation Count'));
+    expect(rankingCalls[rankingCalls.length - 1]).toMatchObject({ rankBy: 'deviationCount', order: 'desc' });
+    expect(screen.getByText('Best First')).toBeInTheDocument();
+    expect(screen.queryByText('A → Z')).not.toBeInTheDocument();
   });
 });

@@ -727,7 +727,7 @@ gets its own row and both count the patients they share.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Sidebar │  Facility Analytics               [📅 180 days ▼]                 │
 │         │                                                                    │
-│         │  Rank By: [Step Compliance •] [Deviation Count] [Event Volume]    │
+│         │  [Step Compliance •] [Deviation Count] [Facility Name]             │
 │         │  Protocol: [All Protocols ▼]                                      │
 │         │                                                                    │
 │         │  ┌─ Facility Ranking Table ──────────────────────────────────────┐ │
@@ -757,6 +757,9 @@ and the Non-Compliant Hotspots 10 a page (`limit`, and `cursor` = the page's off
   typing pauses (300 ms) and runs in the service, so it covers every facility. A facility keeps the
   rank it has in the whole ranking.
 - Ties in the ranking go by facility ID, so pages never overlap or skip a facility.
+- **Facility Name** sorts the whole list by name (`rankBy=facilityName`), inactive facilities included, so
+  facilities that share a name sit together, ordered by ID. The order buttons then read A → Z / Z → A
+  (A → Z first); going back to a measure sets Best First. Each facility keeps its step compliance rank.
 - A facility shows its ID when another facility carries the same name. The service works that out over
   every known facility and sends it per row as `nameShared`, since one page can't tell.
 - Same on the CCN Facilities page, which has no protocol filter.
@@ -787,6 +790,9 @@ and step compliance and is listed after the scored ones.
   under the name, e.g. `OMAR MOHAMUD ISMAIL` / `PUID-0442828-1`. This includes one person the source sends
   under two ID schemes: the rows stay separate and each counts its own patients and steps.
 - Search matches the name or the ID.
+- Sort by Step Compliance, Patients Served or **Practitioner Name** (`rankBy=practitionerName`). By name,
+  practitioners that share a name sit together, ordered by ID, each keeping their step compliance rank; the
+  order buttons read A → Z / Z → A.
 - Same on the CCN Practitioners page.
 
 ### Wireframe
