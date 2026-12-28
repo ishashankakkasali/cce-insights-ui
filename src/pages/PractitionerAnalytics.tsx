@@ -18,6 +18,7 @@ import { METRIC_DEFINITIONS, COLUMN_INFO } from '../utils/metricDefinitions';
 const RANK_OPTIONS: { value: PractitionerRankBy; label: string }[] = [
   { value: 'complianceRate', label: 'Step Compliance' },
   { value: 'totalPatients', label: 'Patients Served' },
+  { value: 'practitionerName', label: 'Practitioner Name' },
 ];
 
 // The ranking is searched and paged here, so ask for every practitioner, not the API's default
@@ -27,6 +28,12 @@ const PRACTITIONER_RANKING_LIMIT = 1000;
 const ORDER_OPTIONS: { value: SortOrder; label: string }[] = [
   { value: 'desc', label: 'Highest First' },
   { value: 'asc', label: 'Lowest First' },
+];
+
+// The order buttons while sorted by name: same values, A to Z first
+const NAME_ORDER_OPTIONS: { value: SortOrder; label: string }[] = [
+  { value: 'asc', label: 'A → Z' },
+  { value: 'desc', label: 'Z → A' },
 ];
 
 export default function PractitionerAnalytics() {
@@ -100,7 +107,14 @@ export default function PractitionerAnalytics() {
           {RANK_OPTIONS.map((opt) => (
             <button
               key={opt.value}
-              onClick={() => { setRankBy(opt.value); setPage(1); }}
+              onClick={() => {
+                // Moving to or from name order starts it the natural way: A to Z, or highest first
+                if ((opt.value === 'practitionerName') !== (rankBy === 'practitionerName')) {
+                  setOrder(opt.value === 'practitionerName' ? 'asc' : 'desc');
+                }
+                setRankBy(opt.value);
+                setPage(1);
+              }}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                 rankBy === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
@@ -110,7 +124,7 @@ export default function PractitionerAnalytics() {
           ))}
         </div>
         <div className="flex gap-2 items-end">
-          {ORDER_OPTIONS.map((opt) => (
+          {(rankBy === 'practitionerName' ? NAME_ORDER_OPTIONS : ORDER_OPTIONS).map((opt) => (
             <button
               key={opt.value}
               onClick={() => { setOrder(opt.value); setPage(1); }}
