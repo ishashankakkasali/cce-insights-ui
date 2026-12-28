@@ -57,14 +57,17 @@ vi.mock('../hooks/useProtocols', () => ({
     isLoading: false, error: null,
   }),
 }));
+const summaryStepMetrics = vi.hoisted(() => ({
+  current: { totalSteps: 975, completed: 713, notStarted: 262, slaMet: 168, overdue: 11, missed: 281,
+    slaUnjudged: 515, completedOnTime: 168, completedLate: 48 },
+}));
 vi.mock('../hooks/useComplianceSummary', () => ({
   useProtocolComplianceSummary: () => ({
     data: {
       protocolDefinitionId: 'p1', protocolCanonical: 'http://x/PD/op|2.0.0', totalEnrollments: 105,
       compliantPatients: 2, complianceRate: 0.019,
       statusBreakdown: { active: 105, completed: 0, withdrawn: 0, expired: 0 },
-      stepMetrics: { totalSteps: 975, completed: 713, notStarted: 262, slaMet: 168, overdue: 11, missed: 281,
-        slaUnjudged: 515, completedOnTime: 168, completedLate: 48 },
+      stepMetrics: summaryStepMetrics.current,
       deviationCount: 0, deviationBreakdown: { overdue: 0, missed: 0, orderViolation: 0 },
     },
     isLoading: false, error: null,
@@ -122,5 +125,22 @@ describe('ComplianceOverview — Service Workflow Compliance with step groups', 
     const visit = screen.getByTestId('workflow-outpatient-visit');
     expect(visit).toHaveTextContent('150 opened for 105 patients · 40% completed (60/150)');
     expect(visit).toHaveTextContent('Steps (10)');
+  });
+});
+
+describe('ComplianceOverview — step tiles with no steps', () => {
+  it('shows 0/0 with empty bars, not 1/1, when there are no steps yet', () => {
+    const steps = summaryStepMetrics.current;
+    summaryStepMetrics.current = { totalSteps: 0, completed: 0, notStarted: 0, slaMet: 0, overdue: 0, missed: 0,
+      slaUnjudged: 0, completedOnTime: 0, completedLate: 0 };
+    try {
+      renderPage();
+      const total = screen.getByText('Total Steps').closest('div.rounded-lg') as HTMLElement;
+      expect(total).toHaveTextContent('0/0');
+      expect(total.querySelector('[style]')).toHaveStyle({ width: '0%' });
+      expect(screen.getByText('Completed').closest('div.rounded-lg')).toHaveTextContent('0/0(0%)');
+    } finally {
+      summaryStepMetrics.current = steps;
+    }
   });
 });

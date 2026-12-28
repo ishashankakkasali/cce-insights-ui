@@ -1,5 +1,7 @@
 import { PageHeader } from '../components/shared/PageHeader';
 import { Card } from '../components/shared/Card';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { COLUMN_INFO } from '../utils/metricDefinitions';
 
 const DISPUTE_DATA = [
   { id: 'DSP-001', patient: 'NID-2026-020', action: 'ANC Visit 2 Referral Escalation', type: 'OVERDUE', facility: 'facility-moyamba', raisedAt: '2026-02-08', status: 'Open' },
@@ -27,13 +29,13 @@ export default function CcnDisputes() {
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                <th className="pb-2 pr-4">ID</th>
-                <th className="pb-2 pr-4">Patient</th>
-                <th className="pb-2 pr-4">Action</th>
-                <th className="pb-2 pr-4">Type</th>
-                <th className="pb-2 pr-4">Facility</th>
-                <th className="pb-2 pr-4">Raised</th>
-                <th className="pb-2">Status</th>
+                <th className="pb-2 pr-4"><HeaderWithInfo label="ID" info={COLUMN_INFO.ccnDisputes.id} /></th>
+                <th className="pb-2 pr-4"><HeaderWithInfo label="Patient" info={COLUMN_INFO.ccnDisputes.patient} /></th>
+                <th className="pb-2 pr-4"><HeaderWithInfo label="Action" info={COLUMN_INFO.ccnDisputes.action} /></th>
+                <th className="pb-2 pr-4"><HeaderWithInfo label="Type" info={COLUMN_INFO.ccnDisputes.type} /></th>
+                <th className="pb-2 pr-4"><HeaderWithInfo label="Facility" info={COLUMN_INFO.ccnDisputes.facility} /></th>
+                <th className="pb-2 pr-4"><HeaderWithInfo label="Raised" info={COLUMN_INFO.ccnDisputes.raised} /></th>
+                <th className="pb-2"><HeaderWithInfo label="Status" info={COLUMN_INFO.ccnDisputes.status} /></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
