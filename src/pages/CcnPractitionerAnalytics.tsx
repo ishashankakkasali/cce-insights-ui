@@ -10,6 +10,7 @@ import { useIsDuplicateFacilityName } from '../hooks/useFacilityNames';
 import { FacilityName } from '../components/shared/FacilityName';
 import { useDashboardComplianceSummary } from '../hooks/useDashboard';
 import { formatNumber, formatPercentage } from '../utils/formatters';
+import { hasSharedName, practitionerId, practitionerLabel, sharedPractitionerNames } from '../utils/practitioners';
 import type { PractitionerRankBy, SortOrder } from '../api/types';
 
 const RANK_OPTIONS: { value: PractitionerRankBy; label: string }[] = [
@@ -17,16 +18,14 @@ const RANK_OPTIONS: { value: PractitionerRankBy; label: string }[] = [
   { value: 'totalPatients', label: 'Patients Served' },
 ];
 
+// The ranking is searched and paged here, so ask for every practitioner, not the API's default
+// page; the service ranks them all and only then cuts at the limit.
+const PRACTITIONER_RANKING_LIMIT = 1000;
+
 const ORDER_OPTIONS: { value: SortOrder; label: string }[] = [
   { value: 'desc', label: 'Highest First' },
   { value: 'asc', label: 'Lowest First' },
 ];
-
-function formatPractitionerName(ref: string, display: string | null): string {
-  if (display) return display;
-  const parts = ref.split('/');
-  return parts.length > 1 ? parts[1] : ref;
-}
 
 export default function CcnPractitionerAnalytics() {
   const [protocolId, setProtocolId] = useState('');
@@ -36,8 +35,10 @@ export default function CcnPractitionerAnalytics() {
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 15;
 
-  const ranking = usePractitionerRanking({ rankBy, order, limit: 200 });
+  const ranking = usePractitionerRanking({ rankBy, order, limit: PRACTITIONER_RANKING_LIMIT });
   const isDuplicateName = useIsDuplicateFacilityName(ranking.data);
+  // Names more than one practitioner ID carries: those rows show the ID under the name.
+  const sharedNames = useMemo(() => sharedPractitionerNames(ranking.data), [ranking.data]);
   const complianceSummary = useDashboardComplianceSummary();
   const practitionerMetrics = complianceSummary.data?.practitioners;
 
@@ -46,8 +47,8 @@ export default function CcnPractitionerAnalytics() {
     if (!search) return ranking.data;
     const q = search.toLowerCase();
     return ranking.data.filter((p) => {
-      const name = (p.practitionerName ?? p.practitionerRef).toLowerCase();
-      return name.includes(q);
+      return (p.practitionerName ?? '').toLowerCase().includes(q)
+        || practitionerId(p.practitionerRef).toLowerCase().includes(q);
     });
   }, [ranking.data, search]);
 
@@ -124,7 +125,7 @@ export default function CcnPractitionerAnalytics() {
           <label className="mb-1 block text-xs font-medium text-gray-500">Search Practitioner</label>
           <input
             type="text"
-            placeholder="Enter practitioner name..."
+            placeholder="Name or ID..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-56 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -151,8 +152,11 @@ export default function CcnPractitionerAnalytics() {
                   {paginated.map((p) => (
                     <tr key={p.practitionerRef} className="hover:bg-gray-50">
                       <td className="py-2 pr-4 font-bold text-gray-400">{p.rank}</td>
-                      <td className="py-2 pr-4 font-medium text-gray-900">
-                        {formatPractitionerName(p.practitionerRef, p.practitionerName)}
+                      <td className="py-2 pr-4">
+                        <div className="font-medium text-gray-900">{practitionerLabel(p.practitionerRef, p.practitionerName)}</div>
+                        {hasSharedName(sharedNames, p.practitionerName) && (
+                          <div className="text-xs text-gray-500">{practitionerId(p.practitionerRef)}</div>
+                        )}
                       </td>
                       <td className="py-2 pr-4 text-gray-600">
                         <FacilityName facilityId={p.facilityId} facilityName={p.facilityName} showId={isDuplicateName(p.facilityName)} />
