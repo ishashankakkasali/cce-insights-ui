@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import FacilityAnalytics from './FacilityAnalytics';
 import type { AtRiskHotspot, FacilityRanking } from '../api/types';
@@ -29,12 +29,25 @@ function inactiveFacility(index: number): FacilityRanking {
   };
 }
 
+// The service pages and searches: the mocks do the same, so each page holds only its rows, and they
+// record what the page asked for.
+type PageParams = { limit?: number; cursor?: string; search?: string };
+let rankingCalls: PageParams[] = [];
+let hotspotCalls: PageParams[] = [];
+function servePage<T extends { facilityId: string; facilityName?: string | null }>(rows: T[], params: PageParams = {}) {
+  const query = params.search?.toLowerCase();
+  const found = query
+    ? rows.filter((r) => (r.facilityName ?? '').toLowerCase().includes(query) || r.facilityId.toLowerCase().includes(query))
+    : rows;
+  const offset = Number(params.cursor ?? 0);
+  const limit = params.limit ?? found.length;
+  return { data: found.slice(offset, offset + limit), pagination: { limit, hasMore: offset + limit < found.length, total: found.length } };
+}
 vi.mock('../hooks/useFacilities', () => ({
-  useFacilityRanking: () => ({
-    data: { data: rankings, pagination: { limit: 1000, next_cursor: null, has_more: false } },
-    isLoading: false,
-    error: null,
-  }),
+  useFacilityRanking: (params: PageParams) => {
+    rankingCalls.push(params);
+    return { data: servePage(rankings, params), isLoading: false, error: null };
+  },
 }));
 vi.mock('../hooks/useDashboard', () => ({
   useDashboardComplianceSummary: () => ({
@@ -42,7 +55,10 @@ vi.mock('../hooks/useDashboard', () => ({
   }),
 }));
 vi.mock('../hooks/usePatients', () => ({
-  useAtRiskHotspots: () => ({ data: { data: hotspots }, isLoading: false, error: null }),
+  useAtRiskHotspots: (params: PageParams) => {
+    hotspotCalls.push(params);
+    return { data: servePage(hotspots, params), isLoading: false, error: null };
+  },
 }));
 vi.mock('../hooks/useLookups', () => ({
   useProtocols: () => ({ data: [], isLoading: false }),
@@ -52,7 +68,21 @@ vi.mock('../hooks/useLookups', () => ({
 beforeEach(() => {
   rankings = twoFacilities;
   hotspots = [];
+  rankingCalls = [];
+  hotspotCalls = [];
 });
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function hotspot(index: number, extra: Partial<AtRiskHotspot> = {}): AtRiskHotspot {
+  const number = String(index).padStart(2, '0');
+  return {
+    facilityId: `FID-H${number}`, facilityName: `Hotspot ${number}`, districtName: null, totalPatients: 2,
+    onTrack: { count: 1, percentage: 50 }, atRisk: { count: 0, percentage: 0 }, nonCompliant: { count: 1, percentage: 50 },
+    ...extra,
+  };
+}
 
 function renderPage() {
   render(
@@ -91,25 +121,27 @@ describe('FacilityAnalytics — facilities from the facility table', () => {
     expect(row.querySelector('td')?.textContent).toBe('1'); // rank
   });
 
-  it('shows 15 facilities a page and moves to the rest with Next', () => {
+  it('asks the API for 15 facilities a page and moves to the rest with Next', () => {
     rankings = Array.from({ length: 20 }, (_, index) => inactiveFacility(index + 1));
     renderPage();
+    expect(rankingCalls[rankingCalls.length - 1]).toMatchObject({ limit: 15, cursor: undefined });
     expect(screen.getByText('Page 1 of 2 (20 results)')).toBeInTheDocument();
     expect(screen.getByText('Dispensary 15')).toBeInTheDocument();
     expect(screen.queryByText('Dispensary 16')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('Next →'));
 
+    expect(rankingCalls[rankingCalls.length - 1]).toMatchObject({ limit: 15, cursor: '15' });
     expect(screen.getByText('Page 2 of 2 (20 results)')).toBeInTheDocument();
     expect(screen.getByText('Dispensary 20')).toBeInTheDocument();
     expect(screen.queryByText('Dispensary 01')).not.toBeInTheDocument();
   });
 
-  it('shows the ID beside the county only for facilities whose name another facility shares', () => {
+  it('shows the ID beside the county only for facilities the service says share their name', () => {
     rankings = [
-      ...twoFacilities,
-      { ...inactiveFacility(1), facilityId: 'FID-DUP-1', facilityName: 'Karuri Health Centre' },
-      { ...inactiveFacility(2), facilityId: 'FID-DUP-2', facilityName: 'KARURI HEALTH CENTRE ', districtName: 'Kiambu County' },
+      ...twoFacilities.map((f) => ({ ...f, nameShared: false })),
+      { ...inactiveFacility(1), facilityId: 'FID-DUP-1', facilityName: 'Karuri Health Centre', nameShared: true },
+      { ...inactiveFacility(2), facilityId: 'FID-DUP-2', facilityName: 'Karuri Health Centre', districtName: 'Kiambu County', nameShared: true },
     ];
     renderPage();
     expect(screen.getByText('Embu County · FID-DUP-1')).toBeInTheDocument();
@@ -131,14 +163,54 @@ describe('FacilityAnalytics — facilities from the facility table', () => {
     expect(row.textContent).toContain('Embu County');
   });
 
-  it('searches the whole list and goes back to the first page', () => {
+  it('sends the search to the API once typing pauses, and goes back to the first page', () => {
+    vi.useFakeTimers();
     rankings = Array.from({ length: 20 }, (_, index) => inactiveFacility(index + 1));
     renderPage();
     fireEvent.click(screen.getByText('Next →'));
 
-    fireEvent.change(screen.getByPlaceholderText('Enter facility name...'), { target: { value: 'Dispensary 03' } });
+    fireEvent.change(screen.getByPlaceholderText('Name or ID...'), { target: { value: 'Dispensary 03' } });
+    expect(rankingCalls[rankingCalls.length - 1]?.search).toBeUndefined();
+    act(() => { vi.advanceTimersByTime(300); });
 
+    expect(rankingCalls[rankingCalls.length - 1]).toMatchObject({ search: 'Dispensary 03', cursor: undefined });
     expect(screen.getByText('Page 1 of 1 (1 results)')).toBeInTheDocument();
     expect(screen.getByText('Dispensary 03')).toBeInTheDocument();
+  });
+
+  it('finds a facility by its ID', () => {
+    vi.useFakeTimers();
+    renderPage();
+    fireEvent.change(screen.getByPlaceholderText('Name or ID...'), { target: { value: 'fid-14-116996' } });
+    act(() => { vi.advanceTimersByTime(300); });
+
+    expect(screen.getByText('Ena Dispensary')).toBeInTheDocument();
+    expect(screen.queryByText('Embu County Referral Hospital')).not.toBeInTheDocument();
+  });
+
+  it('asks the API for 10 hotspots a page, in the order it gives them', () => {
+    hotspots = Array.from({ length: 12 }, (_, index) => hotspot(index + 1));
+    renderPage();
+    expect(hotspotCalls[hotspotCalls.length - 1]).toMatchObject({ limit: 10, cursor: undefined });
+    const hotspotsCard = screen.getByText('Non-Compliant Hotspots').closest('div.rounded-xl, div[class*="rounded"]')!.parentElement as HTMLElement;
+    expect(within(hotspotsCard).getByText('Page 1 of 2 (12 results)')).toBeInTheDocument();
+    expect(within(hotspotsCard).queryByText('Hotspot 11')).not.toBeInTheDocument();
+
+    fireEvent.click(within(hotspotsCard).getByText('Next →'));
+
+    expect(hotspotCalls[hotspotCalls.length - 1]).toMatchObject({ limit: 10, cursor: '10' });
+    expect(within(hotspotsCard).getByText('Hotspot 11')).toBeInTheDocument();
+    expect(within(hotspotsCard).queryByText('Hotspot 01')).not.toBeInTheDocument();
+  });
+
+  it('shows a hotspot\'s ID only when the service says its name is shared', () => {
+    hotspots = [
+      hotspot(1, { facilityName: 'Karuri Health Centre', districtName: 'Kiambu County', nameShared: true }),
+      hotspot(2, { facilityName: 'Unique Dispensary', nameShared: false }),
+    ];
+    renderPage();
+    expect(screen.getByText('Kiambu County · FID-H01')).toBeInTheDocument();
+    const unique = screen.getByText('Unique Dispensary').closest('td') as HTMLElement;
+    expect(unique.textContent).not.toContain('FID-H02');
   });
 });

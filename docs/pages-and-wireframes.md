@@ -543,6 +543,15 @@ never for an optional step) shows no timeliness badge. 1.x's `EARLY` has no 2.0.
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+> **Most Deviated Steps** has one row per step that had a deviation, most deviated first. It is bounded by
+> the protocols' steps, so it comes in one request and the page shows it 10 at a time (First / Previous /
+> Next, shown only past 10 steps).
+
+> **Paging:** the service pages the Deviation List: each page is one request for 20 deviations
+> (`limit=20`, `cursor` = the page's offset), and "Showing 1–20 of N" and "Page X of Y" come from
+> `pagination.total`. The patient search is sent as `patientId` and runs in the service. It used to load
+> at most 1000 deviations and page them in the browser, so the rest were never shown.
+
 > **Step groups:** the Deviation List has a **Visit** column, such as `Outpatient Visit #2
 > (Sep 6, 2026)`, for a step in a step group, and `—` otherwise. The patient link opens the patient at
 > that visit.
@@ -619,6 +628,10 @@ only the types it had, so the series can't be taken from the first period.)
 | By Practitioner | Table: practitioner ID (the reference without its `Practitioner/` prefix), display name, facility name (from the facility table, else the ID), event counts | `events/by-practitioner` |
 | By Source | Table: source system, total events, status breakdown | `events/by-source` |
 | Processing Quality | Stacked bar chart per source: MATCHED/ZERO_MATCH/DUPLICATE | `events/processing-quality` |
+
+The By Facility and By Practitioner tables are paged by the API, 20 rows a page (`limit=20`; for
+`events/by-facility` the limit is what turns paging on). Both have First, Previous and Next: the page
+keeps the cursor of each page visited (`useCursorPaging`), so Previous returns to the page before.
 
 ---
 
@@ -713,10 +726,21 @@ works when opened directly.
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+**Paging:** the service pages both tables, each page one request: the Facility Ranking 15 a page
+and the Non-Compliant Hotspots 10 a page (`limit`, and `cursor` = the page's offset), with
+"Page X of Y (N results)" from `pagination.total`. They used to load every facility (the ranking up to
+1000) and page them in the browser.
+
+- The ranking's search box matches a facility's name or ID, ignoring case. It is sent as `search` once
+  typing pauses (300 ms) and runs in the service, so it covers every facility. A facility keeps the
+  rank it has in the whole ranking.
+- Ties in the ranking go by facility ID, so pages never overlap or skip a facility.
+- A facility shows its ID when another facility carries the same name. The service works that out over
+  every known facility and sends it per row as `nameShared`, since one page can't tell.
+
 **Non-Compliant Hotspots** names each facility the way the ranking does: the facility table first,
-then the facility's events, then the ID. The service sends the name as `facilityName`.
-The service returns every facility in one response, so the page shows them 10 at a time with
-First / Previous / Next buttons.
+then the facility's events, then the ID. The service sends the name as `facilityName`. Hotspots come
+worst first: most non-compliant patients, then lowest compliance, then facility ID.
 
 ---
 
@@ -730,6 +754,14 @@ First / Previous / Next buttons.
 | Endpoint | Purpose |
 |----------|---------|
 | `GET /v1/insights/practitioners/ranking` | Practitioner leaderboard |
+
+- The page asks for up to 1000 practitioners (`limit=1000`), then searches and pages them in the browser,
+  15 a page. It used to ask for 200, so practitioners past the 200th were never shown.
+- A practitioner is shown by name; without a name, by ID (the reference without its `Practitioner/` prefix).
+- When more than one practitioner ID carries the same name (trimmed, case ignored), each such row shows its ID
+  under the name, e.g. `OMAR MOHAMUD ISMAIL` / `PUID-0442828-1`. This includes one person the source sends
+  under two ID schemes: the rows stay separate and each counts its own patients and steps.
+- Search matches the name or the ID.
 
 ### Wireframe
 
@@ -924,7 +956,9 @@ Global facility selector (`FacilityFilter.tsx`). Dropdown powered by `useFacilit
 Showing 1-50 of many    [← Previous] [Next →]
 ```
 
-Manages `cursor` and `limit` params. Disables Previous on first page. Shows Next only when `has_more = true`.
+Shows First and Previous after the first page, and Next only when `has_more = true`. A cursor only leads
+forward, so the page keeps the cursor of every page visited with `useCursorPaging` and passes its
+`previous` as `onPrevious`; without `onPrevious` there is no Previous button.
 
 ### PercentageBar
 
