@@ -11,12 +11,18 @@ export const INTERVAL_OPTIONS = [
 export const RANK_BY_OPTIONS = [
   { value: 'complianceRate', label: 'Step Compliance' },
   { value: 'deviationCount', label: 'Deviation Count' },
-  { value: 'eventVolume', label: 'Event Volume' },
+  { value: 'facilityName', label: 'Facility Name' },
 ] as const;
 
 export const SORT_ORDER_OPTIONS = [
   { value: 'desc', label: 'Best First' },
   { value: 'asc', label: 'Worst First' },
+] as const;
+
+// The order buttons while a ranking is sorted by name: same values, A to Z first
+export const NAME_ORDER_OPTIONS = [
+  { value: 'asc', label: 'A → Z' },
+  { value: 'desc', label: 'Z → A' },
 ] as const;
 
 export const DEVIATION_TYPE_OPTIONS = [
