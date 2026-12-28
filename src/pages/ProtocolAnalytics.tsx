@@ -10,6 +10,8 @@ import { EnrollmentTrendChart } from '../components/charts/EnrollmentTrendChart'
 import { useStepAnalytics, useCompletionFunnel, useOutcomeDistribution, useEnrollmentTrends } from '../hooks/useProtocols';
 import { formatDaysVsDue, formatNumber, formatRate } from '../utils/formatters';
 import { INTERVAL_OPTIONS } from '../config';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { COLUMN_INFO } from '../utils/metricDefinitions';
 
 export default function ProtocolAnalytics() {
   const { id } = useParams<{ id: string }>();
@@ -42,13 +44,13 @@ export default function ProtocolAnalytics() {
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                  <th className="pb-2 pr-4">Action</th>
-                  <th className="pb-2 pr-4" title="Patients who completed the step at least once, of the patients who have it. A patient counts once, however many visits they had.">Patients Completed</th>
-                  <th className="pb-2 pr-4">Rate</th>
-                  <th className="pb-2 pr-4" title="Step instances completed, of all of them. A step in a step group that repeats, such as one visit per day, has one per visit, so this shows how often it is done per visit.">Visits Completed</th>
-                  <th className="pb-2 pr-4">On Time</th>
-                  <th className="pb-2 pr-4">Late</th>
-                  <th className="pb-2" title="Average of completion date minus due date, for completed steps that have a due date">Avg vs Due</th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Action" info={COLUMN_INFO.protocolSteps.action} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Patients Completed" info={COLUMN_INFO.protocolSteps.patientsCompleted} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Rate" info={COLUMN_INFO.protocolSteps.rate} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Visits Completed" info={COLUMN_INFO.protocolSteps.visitsCompleted} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="On Time" info={COLUMN_INFO.protocolSteps.onTime} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Late" info={COLUMN_INFO.protocolSteps.late} /></th>
+                  <th className="pb-2"><HeaderWithInfo label="Avg vs Due" info={COLUMN_INFO.protocolSteps.avgVsDue} /></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -87,11 +89,11 @@ export default function ProtocolAnalytics() {
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                  <th className="pb-2 pr-4">Group</th>
-                  <th className="pb-2 pr-4">Patients</th>
-                  <th className="pb-2 pr-4" title="Each time the group opened for a patient, such as each visit. A group inside another group opens once per instance of its parent.">Instances</th>
-                  <th className="pb-2 pr-4" title="Instances with every step in them so far done, including the steps of the groups inside them, or that the Matcher recorded as complete.">Completed</th>
-                  <th className="pb-2">Rate</th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Group" info={COLUMN_INFO.protocolGroups.group} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Patients" info={COLUMN_INFO.protocolGroups.patients} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Instances" info={COLUMN_INFO.protocolGroups.instances} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Completed" info={COLUMN_INFO.protocolGroups.completed} /></th>
+                  <th className="pb-2"><HeaderWithInfo label="Rate" info={COLUMN_INFO.protocolGroups.rate} /></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">

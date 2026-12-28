@@ -19,6 +19,8 @@ import { formatNumber } from '../utils/formatters';
 import { formatDate } from '../utils/dates';
 import { INTERVAL_OPTIONS } from '../config';
 import { groupPathLabel, selectionFor, selectionToParam } from '../utils/groupCycles';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { COLUMN_INFO } from '../utils/metricDefinitions';
 
 // Most Deviated Steps, paged in the browser
 const STEPS_PAGE_SIZE = 10;
@@ -136,11 +138,11 @@ export default function Deviations() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                    <th className="pb-2 pr-4">Action</th>
-                    <th className="pb-2 pr-4">Total Deviations</th>
-                    <th className="pb-2 pr-4">Overdue</th>
-                    <th className="pb-2 pr-4">Missed</th>
-                    <th className="pb-2">Order Violation</th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Action" info={COLUMN_INFO.deviationsByStep.action} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Total Deviations" info={COLUMN_INFO.deviationsByStep.total} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Overdue" info={COLUMN_INFO.deviationsByStep.overdue} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Missed" info={COLUMN_INFO.deviationsByStep.missed} /></th>
+                    <th className="pb-2"><HeaderWithInfo label="Order Violation" info={COLUMN_INFO.deviationsByStep.orderViolation} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -248,13 +250,13 @@ export default function Deviations() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                    <th className="pb-2 pr-4">Patient</th>
-                    <th className="pb-2 pr-4">Action</th>
-                    <th className="pb-2 pr-4">Visit</th>
-                    <th className="pb-2 pr-4">Type</th>
-                    <th className="pb-2 pr-4">Facility</th>
-                    <th className="pb-2 pr-4">Occurred</th>
-                    <th className="pb-2">Detected</th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Patient" info={COLUMN_INFO.deviationList.patient} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Action" info={COLUMN_INFO.deviationList.action} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Visit" info={COLUMN_INFO.deviationList.visit} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Type" info={COLUMN_INFO.deviationList.type} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Facility" info={COLUMN_INFO.deviationList.facility} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Occurred" info={COLUMN_INFO.deviationList.occurred} /></th>
+                    <th className="pb-2"><HeaderWithInfo label="Detected" info={COLUMN_INFO.deviationList.detected} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
