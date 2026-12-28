@@ -9,7 +9,7 @@ export const INTERVAL_OPTIONS = [
 ] as const;
 
 export const RANK_BY_OPTIONS = [
-  { value: 'complianceRate', label: 'Compliance Rate' },
+  { value: 'complianceRate', label: 'Step Compliance' },
   { value: 'deviationCount', label: 'Deviation Count' },
   { value: 'eventVolume', label: 'Event Volume' },
 ] as const;

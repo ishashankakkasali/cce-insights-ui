@@ -12,6 +12,8 @@ import { useGlobalFilters } from '../hooks/useGlobalFilters';
 import { formatPercentage } from '../utils/formatters';
 import { COMPLIANCE_COLORS } from '../utils/colors';
 import type { ComplianceCategory } from '../api/types';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { COLUMN_INFO } from '../utils/metricDefinitions';
 
 export default function PatientList() {
   const [protocolId, setProtocolId] = useState('');
@@ -142,11 +144,11 @@ export default function PatientList() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                    <th className="pb-2 pr-4">Patient ID</th>
-                    <th className="pb-2 pr-4">Category</th>
-                    <th className="pb-2 pr-4">Rate</th>
-                    <th className="pb-2 pr-4">Steps</th>
-                    <th className="pb-2">Deviations</th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Patient ID" info={COLUMN_INFO.patientList.patientId} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Category" info={COLUMN_INFO.patientList.category} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Rate" info={COLUMN_INFO.patientList.rate} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Steps" info={COLUMN_INFO.patientList.steps} /></th>
+                    <th className="pb-2"><HeaderWithInfo label="Deviations" info={COLUMN_INFO.patientList.deviations} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
