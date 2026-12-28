@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { PageHeader } from '../components/shared/PageHeader';
 import { MetricCard } from '../components/shared/MetricCard';
 import { ProtocolFilter } from '../components/shared/ProtocolFilter';
@@ -9,16 +9,15 @@ import { useFacilityRanking } from '../hooks/useFacilities';
 import { useDashboardComplianceSummary } from '../hooks/useDashboard';
 import { useAtRiskHotspots } from '../hooks/usePatients';
 import { useIsDuplicateFacilityName } from '../hooks/useFacilityNames';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { formatNumber, formatPercentage } from '../utils/formatters';
 import { RANK_BY_OPTIONS, SORT_ORDER_OPTIONS } from '../config';
 import type { RankBy, SortOrder } from '../api/types';
 
-// The ranking lists every known facility, active or not, and the search box filters it
-// client-side, so ask for all of them instead of the API's default page of 50 and page the
-// filtered list here.
-const FACILITY_RANKING_LIMIT = 1000;
+// Both tables are paged by the service: each page is one call, the cursor being the offset of its
+// first row, and the response gives the total. The ranking's search runs there too, so it covers
+// every facility however many there are, and a facility keeps its rank in the results.
 const FACILITY_RANKING_PAGE_SIZE = 15;
-// The hotspots endpoint returns every facility in one response (it ignores limit), so page it here.
 const HOTSPOTS_PAGE_SIZE = 10;
 
 export default function FacilityAnalytics() {
@@ -28,28 +27,34 @@ export default function FacilityAnalytics() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
 
-  const ranking = useFacilityRanking({ rankBy, order, limit: FACILITY_RANKING_LIMIT, protocolDefinitionId: protocolId || undefined });
-  const filteredFacilities = useMemo(() => {
-    const facilities = ranking.data?.data ?? [];
-    if (!search) return facilities;
-    const query = search.toLowerCase();
-    return facilities.filter((f) => (f.facilityName ?? f.facilityId).toLowerCase().includes(query));
-  }, [ranking.data, search]);
-  const totalPages = Math.max(1, Math.ceil(filteredFacilities.length / FACILITY_RANKING_PAGE_SIZE));
+  // The search goes to the API once typing pauses, not on every key
+  const searchQuery = useDebouncedValue(search.trim());
+  const ranking = useFacilityRanking({
+    rankBy, order, protocolDefinitionId: protocolId || undefined,
+    search: searchQuery || undefined,
+    limit: FACILITY_RANKING_PAGE_SIZE,
+    cursor: page > 1 ? String((page - 1) * FACILITY_RANKING_PAGE_SIZE) : undefined,
+  });
+  const facilitiesOnPage = ranking.data?.data ?? [];
+  const totalFacilitiesFound = ranking.data?.pagination.total ?? facilitiesOnPage.length;
+  const totalPages = Math.max(1, Math.ceil(totalFacilitiesFound / FACILITY_RANKING_PAGE_SIZE));
   // A date or protocol change can shrink the list below the current page.
   const currentPage = Math.min(page, totalPages);
-  const facilitiesOnPage = filteredFacilities.slice(
-    (currentPage - 1) * FACILITY_RANKING_PAGE_SIZE, currentPage * FACILITY_RANKING_PAGE_SIZE);
-  // The ranking holds every known facility, so it decides which names are shared (shown with their ID).
-  const isDuplicateName = useIsDuplicateFacilityName(ranking.data?.data);
+  // Whether a facility's name is shared (shown with its ID) comes with each row, worked out by the service
+  // over every facility; an older service doesn't send it, so fall back to the facilities this page knows.
+  const isDuplicateName = useIsDuplicateFacilityName(facilitiesOnPage);
+  const showId = (row: { nameShared?: boolean; facilityName?: string | null }) =>
+    row.nameShared ?? isDuplicateName(row.facilityName);
   const [hotspotPage, setHotspotPage] = useState(1);
-  const hotspots = useAtRiskHotspots();
-  const allHotspots = hotspots.data?.data ?? [];
-  const hotspotTotalPages = Math.max(1, Math.ceil(allHotspots.length / HOTSPOTS_PAGE_SIZE));
+  const hotspots = useAtRiskHotspots({
+    limit: HOTSPOTS_PAGE_SIZE,
+    cursor: hotspotPage > 1 ? String((hotspotPage - 1) * HOTSPOTS_PAGE_SIZE) : undefined,
+  });
+  const hotspotsOnPage = hotspots.data?.data ?? [];
+  const totalHotspots = hotspots.data?.pagination.total ?? hotspotsOnPage.length;
+  const hotspotTotalPages = Math.max(1, Math.ceil(totalHotspots / HOTSPOTS_PAGE_SIZE));
   // A date change can shrink the list below the current page.
   const hotspotCurrentPage = Math.min(hotspotPage, hotspotTotalPages);
-  const hotspotsOnPage = allHotspots.slice(
-    (hotspotCurrentPage - 1) * HOTSPOTS_PAGE_SIZE, hotspotCurrentPage * HOTSPOTS_PAGE_SIZE);
   const complianceSummary = useDashboardComplianceSummary();
   const facilityMetrics = complianceSummary.data?.facilities;
   // Total is every known facility (the facility table plus any seen only in events); active ones have
@@ -125,7 +130,7 @@ export default function FacilityAnalytics() {
           <label className="mb-1 block text-xs font-medium text-gray-500">Search Facility</label>
           <input
             type="text"
-            placeholder="Enter facility name..."
+            placeholder="Name or ID..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-56 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
@@ -159,7 +164,7 @@ export default function FacilityAnalytics() {
                       <td className="py-2 pr-4 font-bold text-gray-400">{f.rank > 0 ? f.rank : '—'}</td>
                       <td className="py-2 pr-4">
                         <FacilityCell facilityId={f.facilityId} facilityName={f.facilityName} districtName={f.districtName}
-                          showId={isDuplicateName(f.facilityName)} />
+                          showId={showId(f)} />
                       </td>
                       <td className="py-2 pr-4">{formatNumber(f.totalEnrollments)}</td>
                       <td className="py-2 pr-4">
@@ -196,9 +201,9 @@ export default function FacilityAnalytics() {
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> 50–79%</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-500" /> &lt; 50%</span>
             </div>
-            {/* Pagination — client-side over the search-filtered list (same as Practitioner Analytics) */}
+            {/* Pagination — each page from the API */}
             <div className="flex items-center justify-between border-t border-gray-100 pt-3 mt-2">
-              <p className="text-xs text-gray-500">Page {currentPage} of {totalPages} ({filteredFacilities.length} results)</p>
+              <p className="text-xs text-gray-500">Page {currentPage} of {totalPages} ({totalFacilitiesFound} results)</p>
               <div className="flex gap-2">
                 {currentPage > 1 && (
                   <button
@@ -252,7 +257,7 @@ export default function FacilityAnalytics() {
                       <tr key={h.facilityId} className="hover:bg-gray-50">
                         <td className="py-2.5 pr-4">
                           <FacilityCell facilityId={h.facilityId} facilityName={h.facilityName} districtName={h.districtName}
-                            showId={isDuplicateName(h.facilityName)} />
+                            showId={showId(h)} />
                         </td>
                         <td className="py-2.5 pr-4">{formatNumber(h.totalPatients)}</td>
                         <td className="py-2.5 pr-4 w-48">
@@ -274,7 +279,7 @@ export default function FacilityAnalytics() {
               </table>
             </div>
             <div className="flex items-center justify-between border-t border-gray-100 pt-3 mt-2">
-              <p className="text-xs text-gray-500">Page {hotspotCurrentPage} of {hotspotTotalPages} ({allHotspots.length} results)</p>
+              <p className="text-xs text-gray-500">Page {hotspotCurrentPage} of {hotspotTotalPages} ({totalHotspots} results)</p>
               <div className="flex gap-2">
                 {hotspotCurrentPage > 1 && (
                   <button

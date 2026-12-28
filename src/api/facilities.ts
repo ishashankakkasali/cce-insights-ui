@@ -9,6 +9,8 @@ export function getFacilityRanking(params?: {
   endDate?: string;
   limit?: number;
   cursor?: string;
+  /** A facility's name or ID, or part of one, ignoring case. */
+  search?: string;
 }) {
   return apiGetPaginated<FacilityRanking>('/facilities/ranking', {
     protocolDefinitionId: params?.protocolDefinitionId,
@@ -18,5 +20,6 @@ export function getFacilityRanking(params?: {
     endDate: params?.endDate,
     limit: params?.limit?.toString(),
     cursor: params?.cursor,
+    search: params?.search,
   });
 }
