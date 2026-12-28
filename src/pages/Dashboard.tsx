@@ -12,6 +12,8 @@ import { useDashboardOverview, useDashboardComplianceSummary } from '../hooks/us
 import { formatNumber, formatPercentage } from '../utils/formatters';
 import { useIsDuplicateFacilityName } from '../hooks/useFacilityNames';
 import { FacilityName } from '../components/shared/FacilityName';
+import { InfoTip } from '../components/shared/InfoTip';
+import { COLUMN_INFO, METRIC_DEFINITIONS } from '../utils/metricDefinitions';
 import {
   ArrowTrendingUpIcon,
   ArrowTrendingDownIcon,
@@ -64,8 +66,8 @@ export default function Dashboard() {
           denomination={formatNumber(patients?.trackedPatients ?? 0)}
         />
         <MetricCard
-          title="Compliance Rate"
-          description="Percentage of compliant patients out of total tracked patients."
+          title="Patient Compliance"
+          description="Tracked patients with no deviation (overdue, missed or order violation), out of all tracked patients across all protocols."
           value={formatPercentage(patients?.complianceRate ?? 0)}
         />
       </div>
@@ -106,24 +108,24 @@ export default function Dashboard() {
           value={formatNumber(facilities?.trackedFacilities ?? 0)}
         />
         <MetricCard
-          title="> 90% Compliance"
-          description="Facilities with compliance rate above 90%."
+          title="> 90% Step Compliance"
+          description={METRIC_DEFINITIONS.stepComplianceBand('above 90%')}
           value={formatNumber(facilities?.above90 ?? 0)}
-          denomination={formatNumber(facilities?.activeFacilities ?? 0)}
+          denomination={formatNumber(facilities?.scoredFacilities ?? 0)}
           bgColor="bg-green-50"
         />
         <MetricCard
-          title="75–90% Compliance"
-          description="Facilities with compliance rate between 75% and 90%."
+          title="75–90% Step Compliance"
+          description={METRIC_DEFINITIONS.stepComplianceBand('between 75% and 90%')}
           value={formatNumber(facilities?.between75And90 ?? 0)}
-          denomination={formatNumber(facilities?.activeFacilities ?? 0)}
+          denomination={formatNumber(facilities?.scoredFacilities ?? 0)}
           bgColor="bg-amber-50"
         />
         <MetricCard
-          title="< 75% Compliance"
-          description="Facilities with compliance rate below 75%."
+          title="< 75% Step Compliance"
+          description={METRIC_DEFINITIONS.stepComplianceBand('below 75%')}
           value={formatNumber(facilities?.below75 ?? 0)}
-          denomination={formatNumber(facilities?.activeFacilities ?? 0)}
+          denomination={formatNumber(facilities?.scoredFacilities ?? 0)}
           bgColor="bg-red-50"
         />
       </div>
@@ -132,7 +134,7 @@ export default function Dashboard() {
       {/* Top & Bottom Facilities */}
       {dash && (dash.topFacilities?.length > 0 || dash.bottomFacilities?.length > 0) && (
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <Card title="Top 3 Facilities" subtitle="by compliance rate">
+          <Card title="Top 3 Facilities" subtitle="by step compliance">
             <div className="space-y-3">
               {dash.topFacilities?.map((f, i) => (
                 <FacilityRow key={f.facilityId} facility={f} index={i} variant="top" showId={isDuplicateName(f.facilityName)} />
@@ -142,7 +144,7 @@ export default function Dashboard() {
               )}
             </div>
           </Card>
-          <Card title="Bottom 3 Facilities" subtitle="by compliance rate">
+          <Card title="Bottom 3 Facilities" subtitle="by step compliance">
             <div className="space-y-3">
               {dash.bottomFacilities?.map((f, i) => (
                 <FacilityRow key={f.facilityId} facility={f} index={i} variant="bottom" showId={isDuplicateName(f.facilityName)} />
@@ -164,24 +166,24 @@ export default function Dashboard() {
           value={formatNumber(practitioners?.trackedPractitioners ?? 0)}
         />
         <MetricCard
-          title="> 90% Compliance"
-          description="Practitioners with compliance rate above 90%."
+          title="> 90% Step Compliance"
+          description={METRIC_DEFINITIONS.practitionerStepComplianceBand('above 90%')}
           value={formatNumber(practitioners?.above90 ?? 0)}
-          denomination={formatNumber(practitioners?.trackedPractitioners ?? 0)}
+          denomination={formatNumber(practitioners?.scoredPractitioners ?? 0)}
           bgColor="bg-green-50"
         />
         <MetricCard
-          title="75–90% Compliance"
-          description="Practitioners with compliance rate between 75% and 90%."
+          title="75–90% Step Compliance"
+          description={METRIC_DEFINITIONS.practitionerStepComplianceBand('between 75% and 90%')}
           value={formatNumber(practitioners?.between75And90 ?? 0)}
-          denomination={formatNumber(practitioners?.trackedPractitioners ?? 0)}
+          denomination={formatNumber(practitioners?.scoredPractitioners ?? 0)}
           bgColor="bg-amber-50"
         />
         <MetricCard
-          title="< 75% Compliance"
-          description="Practitioners with compliance rate below 75%."
+          title="< 75% Step Compliance"
+          description={METRIC_DEFINITIONS.practitionerStepComplianceBand('below 75%')}
           value={formatNumber(practitioners?.below75 ?? 0)}
-          denomination={formatNumber(practitioners?.trackedPractitioners ?? 0)}
+          denomination={formatNumber(practitioners?.scoredPractitioners ?? 0)}
           bgColor="bg-red-50"
         />
       </div>
@@ -231,15 +233,15 @@ function FacilityRow({ facility, index, variant, showId }: {
       </div>
       <div className="flex items-center gap-4 text-xs">
         <div className="text-center">
-          <p className="text-gray-500">Enrollments</p>
+          <p className="inline-flex items-center gap-1 text-gray-500">Tracked Patients <InfoTip text={METRIC_DEFINITIONS.facilityTrackedPatients} /></p>
           <p className="font-semibold text-gray-700">{formatNumber(facility.totalEnrollments)}</p>
         </div>
         <div className="text-center">
-          <p className="text-gray-500">Events</p>
+          <p className="inline-flex items-center gap-1 text-gray-500">Events <InfoTip text={COLUMN_INFO.dashboardFacilityRow.events} /></p>
           <p className="font-semibold text-gray-700">{formatNumber(facility.totalEvents)}</p>
         </div>
         <div className="text-center">
-          <p className="text-gray-500">Compliance</p>
+          <p className="inline-flex items-center gap-1 text-gray-500">Step Compliance <InfoTip text={METRIC_DEFINITIONS.stepCompliance} /></p>
           <div className="flex items-center justify-center gap-1">
             <Icon className={`h-4 w-4 ${accentColor}`} />
             <span className={`font-semibold ${accentColor}`}>

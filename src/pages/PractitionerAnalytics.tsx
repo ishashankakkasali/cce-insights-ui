@@ -12,9 +12,11 @@ import { useDashboardComplianceSummary } from '../hooks/useDashboard';
 import { formatNumber, formatPercentage } from '../utils/formatters';
 import { hasSharedName, practitionerId, practitionerLabel, sharedPractitionerNames } from '../utils/practitioners';
 import type { PractitionerRankBy, SortOrder } from '../api/types';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { METRIC_DEFINITIONS, COLUMN_INFO } from '../utils/metricDefinitions';
 
 const RANK_OPTIONS: { value: PractitionerRankBy; label: string }[] = [
-  { value: 'complianceRate', label: 'Compliance Rate' },
+  { value: 'complianceRate', label: 'Step Compliance' },
   { value: 'totalPatients', label: 'Patients Served' },
 ];
 
@@ -67,24 +69,24 @@ export default function PractitionerAnalytics() {
           value={formatNumber(practitionerMetrics?.trackedPractitioners ?? 0)}
         />
         <MetricCard
-          title="> 90% Compliance"
-          description="Practitioners with compliance rate above 90%."
+          title="> 90% Step Compliance"
+          description={METRIC_DEFINITIONS.practitionerStepComplianceBand('above 90%')}
           value={formatNumber(practitionerMetrics?.above90 ?? 0)}
-          denomination={formatNumber(practitionerMetrics?.trackedPractitioners ?? 0)}
+          denomination={formatNumber(practitionerMetrics?.scoredPractitioners ?? 0)}
           bgColor="bg-green-50"
         />
         <MetricCard
-          title="75–90% Compliance"
-          description="Practitioners with compliance rate between 75% and 90%."
+          title="75–90% Step Compliance"
+          description={METRIC_DEFINITIONS.practitionerStepComplianceBand('between 75% and 90%')}
           value={formatNumber(practitionerMetrics?.between75And90 ?? 0)}
-          denomination={formatNumber(practitionerMetrics?.trackedPractitioners ?? 0)}
+          denomination={formatNumber(practitionerMetrics?.scoredPractitioners ?? 0)}
           bgColor="bg-amber-50"
         />
         <MetricCard
-          title="< 75% Compliance"
-          description="Practitioners with compliance rate below 75%."
+          title="< 75% Step Compliance"
+          description={METRIC_DEFINITIONS.practitionerStepComplianceBand('below 75%')}
           value={formatNumber(practitionerMetrics?.below75 ?? 0)}
-          denomination={formatNumber(practitionerMetrics?.trackedPractitioners ?? 0)}
+          denomination={formatNumber(practitionerMetrics?.scoredPractitioners ?? 0)}
           bgColor="bg-red-50"
         />
       </div>
@@ -141,18 +143,18 @@ export default function PractitionerAnalytics() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                    <th className="pb-2 pr-4">Rank</th>
-                    <th className="pb-2 pr-4">Practitioner</th>
-                    <th className="pb-2 pr-4">Facility</th>
-                    <th className="pb-2 pr-4">Patients</th>
-                    <th className="pb-2 pr-4">Compliance</th>
-                    <th className="pb-2">Steps (Done/Total)</th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Rank" info={COLUMN_INFO.practitionerRanking.rank} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Practitioner" info={COLUMN_INFO.practitionerRanking.practitioner} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Facility" info={COLUMN_INFO.practitionerRanking.facility} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Patients" info={COLUMN_INFO.practitionerRanking.patients} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Step Compliance" info={METRIC_DEFINITIONS.practitionerStepCompliance} /></th>
+                    <th className="pb-2"><HeaderWithInfo label="Steps (Compliant/Total)" info={METRIC_DEFINITIONS.practitionerSteps} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {paginated.map((p) => (
                     <tr key={p.practitionerRef} className="hover:bg-gray-50">
-                      <td className="py-2 pr-4 font-bold text-gray-400">{p.rank}</td>
+                      <td className="py-2 pr-4 font-bold text-gray-400">{p.rank > 0 ? p.rank : '—'}</td>
                       <td className="py-2 pr-4">
                         <div className="font-medium text-gray-900">{practitionerLabel(p.practitionerRef, p.practitionerName)}</div>
                         {hasSharedName(sharedNames, p.practitionerName) && (
@@ -165,6 +167,7 @@ export default function PractitionerAnalytics() {
                       <td className="py-2 pr-4">{formatNumber(p.totalPatients)}</td>
                       <td className="py-2 pr-4">
                         <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${
+                          p.complianceRate == null ? 'bg-gray-50 text-gray-500' :
                           p.complianceRate >= 80 ? 'bg-green-50 text-green-700' :
                           p.complianceRate >= 50 ? 'bg-amber-50 text-amber-700' :
                           'bg-red-50 text-red-700'
@@ -179,7 +182,7 @@ export default function PractitionerAnalytics() {
               </table>
             </div>
             <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
-              <span className="font-medium">Compliance:</span>
+              <span className="font-medium">Step compliance:</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-green-500" /> ≥ 80%</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> 50–79%</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-500" /> &lt; 50%</span>

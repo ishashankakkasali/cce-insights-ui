@@ -11,6 +11,7 @@ import { useIsDuplicateFacilityName, facilityLabel } from '../hooks/useFacilityN
 import { formatNumber, formatRate } from '../utils/formatters';
 import { buildWorkflowTree, countDescendants, isInAGroup, type WorkflowNode } from '../utils/serviceWorkflow';
 import type { ActionOrderEntry, StepAnalytics } from '../api/types';
+import { METRIC_DEFINITIONS } from '../utils/metricDefinitions';
 
 type StepRow = StepAnalytics['steps'][number];
 type GroupMetric = NonNullable<StepAnalytics['groups']>[number];
@@ -236,10 +237,10 @@ export default function ComplianceOverview() {
         {data && (
           <>
             <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <MetricCard title="Tracked Patients" value={formatNumber(data.totalEnrollments)} description="Total number of patients enrolled and being tracked under this protocol." />
+              <MetricCard title="Tracked Patients" value={formatNumber(data.totalEnrollments)} description={facilityId ? METRIC_DEFINITIONS.facilityTrackedPatients : 'Patients enrolled in the period and tracked under this protocol.'} />
               <MetricCard title="Compliant Patients" value={formatNumber(data.compliantPatients)} denomination={formatNumber(data.totalEnrollments)} description="Patients with no deviations (overdue, missed, or order violations) under this protocol." />
               <MetricCard title="Non-Compliant Patients" value={formatNumber(data.totalEnrollments - data.compliantPatients)} denomination={formatNumber(data.totalEnrollments)} description="Patients with at least one deviation (overdue, missed, or order violation) under this protocol." />
-              <MetricCard title="Compliance Rate" value={formatRate(data.complianceRate)} description="Percentage of compliant patients out of total tracked patients under this protocol." />
+              <MetricCard title="Patient Compliance" value={formatRate(data.complianceRate)} description={METRIC_DEFINITIONS.patientCompliance} />
             </div>
 
             <div className="mt-1">
@@ -256,7 +257,7 @@ export default function ComplianceOverview() {
                   const overdue = data.stepMetrics.overdue ?? 0;
                   const missed = data.stepMetrics.missed ?? 0;
                   const unjudged = data.stepMetrics.slaUnjudged ?? 0;
-                  const totalSteps = data.stepMetrics.totalSteps || 1;
+                  const totalSteps = data.stepMetrics.totalSteps ?? 0;
 
                   const tiles = [
                     { key: 'total', label: 'Total Steps', value: totalSteps, denom: totalSteps, color: 'bg-gray-500', text: 'text-gray-800', bg: 'bg-gray-50', desc: 'Total applicable steps across all tracked patients.' },
@@ -268,7 +269,8 @@ export default function ComplianceOverview() {
                   ];
 
                   return tiles.map(({ key, label, value, denom, color, text, bg, sub, desc }) => {
-                    const pct = Math.round((value / denom) * 100);
+                    // No steps yet (a fresh environment): 0/0 and an empty bar, not 1/1
+                    const pct = denom > 0 ? Math.round((value / denom) * 100) : 0;
                     return (
                       <div key={key} className={`rounded-lg ${bg} p-3 relative group`}>
                         <p className={`text-2xl font-bold ${text}`}>

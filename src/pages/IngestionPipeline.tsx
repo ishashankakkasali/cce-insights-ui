@@ -6,6 +6,8 @@ import { ErrorAlert } from '../components/shared/ErrorAlert';
 import { IngestionFunnelChart } from '../components/charts/IngestionFunnelChart';
 import { useIngestionFunnel, useIngestionRejections, useSourceQuality, usePipelineLoss } from '../hooks/useIngestion';
 import { formatNumber, formatPercentage } from '../utils/formatters';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { COLUMN_INFO } from '../utils/metricDefinitions';
 
 export default function IngestionPipeline() {
   const funnel = useIngestionFunnel();
@@ -62,9 +64,9 @@ export default function IngestionPipeline() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                    <th className="pb-2 pr-4">Source</th>
-                    <th className="pb-2 pr-4">Accept</th>
-                    <th className="pb-2">Reject</th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Source" info={COLUMN_INFO.ingestionSources.source} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Accept" info={COLUMN_INFO.ingestionSources.accept} /></th>
+                    <th className="pb-2"><HeaderWithInfo label="Reject" info={COLUMN_INFO.ingestionSources.reject} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
