@@ -128,6 +128,7 @@ export interface PaginatedResponse<T> {
     limit: number;
     next_cursor: string | null;
     has_more: boolean;
+    total?: number;   // where the endpoint counts the whole list (deviations)
   };
 }
 

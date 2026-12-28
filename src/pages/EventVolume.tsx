@@ -15,23 +15,25 @@ import {
 import { formatNumber, formatPercentage } from '../utils/formatters';
 import { INTERVAL_OPTIONS } from '../config';
 import { useIsDuplicateFacilityName } from '../hooks/useFacilityNames';
+import { useCursorPaging } from '../hooks/useCursorPaging';
 import { FacilityName } from '../components/shared/FacilityName';
+
+const EVENTS_TABLE_PAGE_SIZE = 20;
 
 type Tab = 'resource-type' | 'facility' | 'practitioner' | 'source' | 'processing-quality';
 
 export default function EventVolume() {
   const [interval, setInterval] = useState('weekly');
   const [activeTab, setActiveTab] = useState<Tab>('resource-type');
-  const [facilityCursor, setFacilityCursor] = useState<string | undefined>();
-  const [facilityPage, setFacilityPage] = useState(1);
-  const [practCursor, setPractCursor] = useState<string | undefined>();
-  const [practPage, setPractPage] = useState(1);
+  const facilityPaging = useCursorPaging();
+  const practPaging = useCursorPaging();
 
   const summary = useEventSummary();
   const trends = useEventTrends(interval);
   const byResourceType = useEventsByResourceType();
-  const byFacility = useEventsByFacility({ cursor: facilityCursor });
-  const byPractitioner = useEventsByPractitioner({ cursor: practCursor });
+  // Both tables are paged by the API; a limit is what turns paging on for the by-facility list.
+  const byFacility = useEventsByFacility({ limit: EVENTS_TABLE_PAGE_SIZE, cursor: facilityPaging.cursor });
+  const byPractitioner = useEventsByPractitioner({ limit: EVENTS_TABLE_PAGE_SIZE, cursor: practPaging.cursor });
   const facilityRows = useMemo(
     () => [...(byFacility.data?.data ?? []), ...(byPractitioner.data?.data ?? [])],
     [byFacility.data, byPractitioner.data]);
@@ -139,9 +141,10 @@ export default function EventVolume() {
                   <CursorPagination
                     hasMore={byFacility.data.pagination.has_more}
                     nextCursor={byFacility.data.pagination.next_cursor}
-                    onNext={(c) => { setFacilityCursor(c); setFacilityPage((p) => p + 1); }}
-                    onReset={() => { setFacilityCursor(undefined); setFacilityPage(1); }}
-                    currentPage={facilityPage}
+                    onNext={facilityPaging.next}
+                    onPrevious={facilityPaging.previous}
+                    onReset={facilityPaging.reset}
+                    currentPage={facilityPaging.page}
                   />
                 </>
               ) : null}
@@ -179,9 +182,10 @@ export default function EventVolume() {
                   <CursorPagination
                     hasMore={byPractitioner.data.pagination.has_more}
                     nextCursor={byPractitioner.data.pagination.next_cursor}
-                    onNext={(c) => { setPractCursor(c); setPractPage((p) => p + 1); }}
-                    onReset={() => { setPractCursor(undefined); setPractPage(1); }}
-                    currentPage={practPage}
+                    onNext={practPaging.next}
+                    onPrevious={practPaging.previous}
+                    onReset={practPaging.reset}
+                    currentPage={practPaging.page}
                   />
                 </>
               ) : null}

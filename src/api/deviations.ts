@@ -10,6 +10,8 @@ export function getDeviations(params?: {
   protocolDefinitionId?: string;
   startDate?: string;
   endDate?: string;
+  /** Part of a patient ID, case ignored. */
+  patientId?: string;
   sort?: string;
   limit?: number;
   cursor?: string;
@@ -20,6 +22,7 @@ export function getDeviations(params?: {
     protocolDefinitionId: params?.protocolDefinitionId,
     startDate: params?.startDate,
     endDate: params?.endDate,
+    patientId: params?.patientId,
     sort: params?.sort,
     limit: params?.limit?.toString(),
     cursor: params?.cursor,

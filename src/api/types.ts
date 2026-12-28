@@ -22,6 +22,8 @@ export interface PaginatedResponse<T> {
     limit: number;
     next_cursor: string | null;
     has_more: boolean;
+    /** How many items the whole list holds, where the endpoint counts them. */
+    total?: number;
   };
 }
 
@@ -533,6 +535,8 @@ export interface EnrollmentTrend {
 // ─── Facility Analytics ──────────────────────────────────────
 
 export interface FacilityRanking {
+  /** True when another facility carries the same name, worked out by the service over every known facility. */
+  nameShared?: boolean;
   rank: number;
   facilityId: string;
   facilityName?: string;
@@ -604,6 +608,8 @@ export interface FacilityLookup {
 }
 
 export interface AtRiskHotspot {
+  /** True when another facility carries the same name, worked out by the service over every known facility. */
+  nameShared?: boolean;
   facilityId: string;
   facilityName?: string;
   /** County/district from the facility table, as in the facility ranking; null when not set. */

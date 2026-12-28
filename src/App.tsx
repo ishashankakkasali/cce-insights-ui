@@ -1,7 +1,6 @@
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { Suspense, lazy } from 'react';
 import { Sidebar } from './components/layout/Sidebar';
-import { CcnSidebar } from './components/layout/CcnSidebar';
 import { LoadingSpinner } from './components/shared/LoadingSpinner';
 import { DateRangeFilter } from './components/shared/DateRangeFilter';
 import { authEnabled, logout } from './auth/keycloak';
@@ -18,18 +17,11 @@ const FacilityAnalytics = lazy(() => import('./pages/FacilityAnalytics'));
 const PractitionerAnalytics = lazy(() => import('./pages/PractitionerAnalytics'));
 const IngestionPipeline = lazy(() => import('./pages/IngestionPipeline'));
 const Intelligence = lazy(() => import('./pages/Intelligence'));
-const CcnDeviations = lazy(() => import('./pages/CcnDeviations'));
-const CcnFacilityAnalytics = lazy(() => import('./pages/CcnFacilityAnalytics'));
-const CcnPractitionerAnalytics = lazy(() => import('./pages/CcnPractitionerAnalytics'));
-const CcnDisputes = lazy(() => import('./pages/CcnDisputes'));
 
 function ProtectedLayout() {
-  const location = useLocation();
-  const isCcn = location.pathname.startsWith('/ccn');
-
   return (
     <div className="flex min-h-screen bg-gray-50">
-      {isCcn ? <CcnSidebar /> : <Sidebar />}
+      <Sidebar />
       <div className="ml-56 flex-1">
         <header className="sticky top-0 z-20 flex items-center justify-end gap-4 border-b border-gray-200 bg-white px-6 py-2.5">
           <DateRangeFilter />
@@ -58,12 +50,8 @@ function ProtectedLayout() {
               <Route path="/practitioners" element={<PractitionerAnalytics />} />
               <Route path="/ingestion" element={<IngestionPipeline />} />
               <Route path="/intelligence" element={<Intelligence />} />
-              {/* CCN View */}
-              <Route path="/ccn" element={<Dashboard />} />
-              <Route path="/ccn/deviations" element={<CcnDeviations />} />
-              <Route path="/ccn/facilities" element={<CcnFacilityAnalytics />} />
-              <Route path="/ccn/practitioners" element={<CcnPractitionerAnalytics />} />
-              <Route path="/ccn/disputes" element={<CcnDisputes />} />
+              {/* The CCN view is gone: an old link to it opens the dashboard */}
+              <Route path="/ccn/*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </main>
