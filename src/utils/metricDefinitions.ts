@@ -144,4 +144,17 @@ export const COLUMN_INFO = {
     completed: 'Instances with every step in them so far done, including the steps of the groups inside them, or that the Matcher recorded as complete.',
     rate: 'Completed instances, out of all instances.',
   },
+  ccnDeviationList: {
+    patient: 'The patient with the deviation.',
+    reason: 'Why the deviation was raised.',
+  },
+  ccnDisputes: {
+    id: "The dispute's ID.",
+    patient: 'The patient whose deviation is disputed.',
+    action: 'The protocol step of the disputed deviation.',
+    type: 'Overdue or missed.',
+    facility: 'The facility named on the dispute.',
+    raised: 'When the dispute was raised.',
+    status: 'Where the dispute stands.',
+  },
 } as const;
