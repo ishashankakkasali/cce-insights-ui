@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   getPatientTimeline, getPatientProtocolTracking,
   getPatientProtocolTrackingDetail, getPatientEvents, getPatientDeviations,
@@ -51,11 +51,13 @@ export function usePatientDeviations(patientId: string, params?: { deviationType
   });
 }
 
-export function useAtRiskHotspots(params?: { protocolDefinitionId?: string; limit?: number }) {
+export function useAtRiskHotspots(params?: { protocolDefinitionId?: string; limit?: number; cursor?: string }) {
   const filters = useGlobalFilters();
   return useQuery({
     queryKey: ['patients', 'at-risk-hotspots', { ...params, ...filters }],
     queryFn: () => getAtRiskHotspots({ ...params, ...filters }),
+    // The page shown stays while the next one loads
+    placeholderData: keepPreviousData,
   });
 }
 
