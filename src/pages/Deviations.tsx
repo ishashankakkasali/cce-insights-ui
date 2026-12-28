@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ProtocolFilter } from '../components/shared/ProtocolFilter';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { PageHeader } from '../components/shared/PageHeader';
 import { MetricCard } from '../components/shared/MetricCard';
 import { Card } from '../components/shared/Card';
@@ -20,6 +20,9 @@ import { formatDate } from '../utils/dates';
 import { INTERVAL_OPTIONS } from '../config';
 import { groupPathLabel, selectionFor, selectionToParam } from '../utils/groupCycles';
 
+// Most Deviated Steps, paged in the browser
+const STEPS_PAGE_SIZE = 10;
+
 export default function Deviations() {
   const [protocolId, setProtocolId] = useState('');
   const [interval, setInterval] = useState('weekly');
@@ -28,6 +31,7 @@ export default function Deviations() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const PAGE_SIZE = 20;
+  const [stepPage, setStepPage] = useState(1);
   const filters = useGlobalFilters();
 
   const intel = useIntelligenceSummary();
@@ -55,30 +59,33 @@ export default function Deviations() {
   const getFacilityName = (facilityId: string) => facilityNameMap.get(facilityId) || facilityId;
   const isDuplicateName = useIsDuplicateFacilityName();
 
+  // The service pages the list: each page is its own request for PAGE_SIZE deviations, and the
+  // patient search runs there too, so every deviation is reachable however many there are.
   const deviationList = useQuery({
-    queryKey: ['deviations', 'list', { deviationType, protocolId, ...filters }],
+    queryKey: ['deviations', 'list', { deviationType, protocolId, searchQuery, page, ...filters }],
     queryFn: () => getDeviations({
       deviationType: deviationType || undefined,
       protocolDefinitionId: protocolId || undefined,
+      patientId: searchQuery.trim() || undefined,
       ...filters,
-      limit: 1000,
+      limit: PAGE_SIZE,
+      cursor: String((page - 1) * PAGE_SIZE),
     }),
+    // Keep the current page on screen while the next one loads.
+    placeholderData: keepPreviousData,
   });
 
-  const filteredDeviations = useMemo(() => {
-    if (!deviationList.data?.data) return [];
-    if (!searchQuery.trim()) return deviationList.data.data;
-    const q = searchQuery.trim().toLowerCase();
-    return deviationList.data.data.filter((d) =>
-      d.patientId.toLowerCase().includes(q)
-    );
-  }, [deviationList.data, searchQuery]);
+  // Most Deviated Steps has one row per step that had a deviation, so it is bounded by the protocols'
+  // steps: it comes in one request, most deviated first, and is paged here.
+  const allSteps = byAction.data ?? [];
+  const stepTotalPages = Math.max(1, Math.ceil(allSteps.length / STEPS_PAGE_SIZE));
+  // A date or protocol change can shrink the list below the current page.
+  const stepCurrentPage = Math.min(stepPage, stepTotalPages);
+  const stepsOnPage = allSteps.slice((stepCurrentPage - 1) * STEPS_PAGE_SIZE, stepCurrentPage * STEPS_PAGE_SIZE);
 
-  const totalPages = Math.max(1, Math.ceil(filteredDeviations.length / PAGE_SIZE));
-  const paginatedDeviations = useMemo(() => {
-    const start = (page - 1) * PAGE_SIZE;
-    return filteredDeviations.slice(start, start + PAGE_SIZE);
-  }, [filteredDeviations, page]);
+  const paginatedDeviations = deviationList.data?.data ?? [];
+  const totalDeviations = deviationList.data?.pagination.total ?? paginatedDeviations.length;
+  const totalPages = Math.max(1, Math.ceil(totalDeviations / PAGE_SIZE));
 
   return (
     <>
@@ -86,7 +93,7 @@ export default function Deviations() {
 
       <div className="mb-4">
         <label className="mb-1 block text-xs font-medium text-gray-500">Protocol</label>
-        <ProtocolFilter value={protocolId} onChange={(v) => { setProtocolId(v); setPage(1); }} />
+        <ProtocolFilter value={protocolId} onChange={(v) => { setProtocolId(v); setPage(1); setStepPage(1); }} />
       </div>
 
       {intel.isLoading ? <LoadingSpinner /> : intel.error ? <ErrorAlert error={intel.error} /> : intel.data ? (
@@ -137,7 +144,7 @@ export default function Deviations() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {byAction.data.map((a) => (
+                  {stepsOnPage.map((a) => (
                     <tr key={a.actionId} className="hover:bg-gray-50">
                       <td className="py-2 pr-4 font-medium text-gray-900">{getActionName(a.actionId)}</td>
                       <td className="py-2 pr-4">{formatNumber(a.totalDeviations)}</td>
@@ -148,6 +155,37 @@ export default function Deviations() {
                   ))}
                 </tbody>
               </table>
+              {stepTotalPages > 1 && (
+                <div className="mt-2 flex items-center justify-between border-t border-gray-100 pt-3">
+                  <p className="text-xs text-gray-500">Page {stepCurrentPage} of {stepTotalPages} ({allSteps.length} steps)</p>
+                  <div className="flex gap-2">
+                    {stepCurrentPage > 1 && (
+                      <button
+                        onClick={() => setStepPage(1)}
+                        className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                      >
+                        ⟪ First
+                      </button>
+                    )}
+                    {stepCurrentPage > 1 && (
+                      <button
+                        onClick={() => setStepPage(stepCurrentPage - 1)}
+                        className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                      >
+                        ← Previous
+                      </button>
+                    )}
+                    {stepCurrentPage < stepTotalPages && (
+                      <button
+                        onClick={() => setStepPage(stepCurrentPage + 1)}
+                        className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700"
+                      >
+                        Next →
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           ) : null}
         </Card>
@@ -251,7 +289,7 @@ export default function Deviations() {
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-3">
               <p className="text-sm text-gray-600">
-                Showing {filteredDeviations.length === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filteredDeviations.length)} of {filteredDeviations.length} deviations
+                Showing {totalDeviations === 0 ? 0 : (page - 1) * PAGE_SIZE + 1}–{(page - 1) * PAGE_SIZE + paginatedDeviations.length} of {formatNumber(totalDeviations)} deviations
               </p>
               <div className="flex items-center gap-2">
                 <button
