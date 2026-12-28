@@ -9,6 +9,17 @@
 > tables and lists, in brackets in dropdowns and inline text, and after the county in the Facility Ranking and
 > Non-Compliant Hotspots (`Embu County · <ID>`; the hotspots API gives the county as `districtName`). A unique name is shown alone. Duplicates are found across the facility lookup and the rows on the
 > page (`useIsDuplicateFacilityName`, `FacilityName`).
+>
+> **Column definitions.** Every table column header carries an "i" that shows what the column counts on hover or focus
+> (`HeaderWithInfo`, `components/shared/InfoTip.tsx`). The text lives in `utils/metricDefinitions.ts`: `COLUMN_INFO`
+> per table and `METRIC_DEFINITIONS` for the compliance measures, which the metric cards use as their descriptions too.
+> The tooltip is drawn on `document.body`, so a scrolling table does not clip it.
+>
+> **Two compliance measures.** The UI names them apart:
+> - **Patient Compliance**: tracked patients with no deviation (overdue, missed or order violation), out of all tracked patients.
+> - **Step Compliance**: steps completed with no deviation, out of all steps. Used by the facility and practitioner rankings
+>   and the dashboard's facility and practitioner bands. A facility or practitioner with no steps has no score: it shows "—",
+>   has no rank when ranked by step compliance, and is left out of the bands and of the dashboard's top and bottom 3.
 
 ---
 
@@ -80,7 +91,12 @@
 | Tracked Cohort | `dashboard/compliance-summary → patients.trackedPatients` | Total patients enrolled |
 | Compliant Care Journeys | `patients.compliantPatients` | No active deviations |
 | Non-Compliant Care Journeys | `patients.nonCompliantPatients` | Has active deviations |
-| Active Protocols | `dashboard/compliance-summary → activeProtocols` | Protocols being tracked |
+| Patient Compliance | `patients.complianceRate` | Tracked patients with no deviation, out of all tracked patients |
+
+**Facility and practitioner rows** — Tracked Facilities / Tracked Practitioners, then the facilities or practitioners with
+step compliance above 90%, between 75% and 90%, and below 75%, each out of `scoredFacilities` / `scoredPractitioners` (the
+ones with steps to score). **Top 3 / Bottom 3 Facilities** are by step compliance, among scored facilities only; each row
+shows Tracked Patients and Events, with an "i" on each.
 
 **Consent Metrics row** — Tiberbu (Kenya SHA outpatient protocol) specific, shown with a "Tiberbu" badge next to the section heading (`StatusBadge`, `components/shared/StatusBadge.tsx`):
 
@@ -105,6 +121,10 @@
 | `GET /v1/insights/facilities/{id}/compliance-summary` | Facility-level compliance metrics |
 | `GET /v1/insights/protocols/{id}/patients` | Patient list by compliance status |
 | `GET /v1/insights/lookups/facilities` | Facility dropdown options |
+
+The facility summary counts every patient with an event from the chosen facility ID, so it matches the facility's row
+in the Facility Ranking (see the service's `api-reference.md`, "Which facility a patient counts under"). A patient with
+no steps yet shows Steps `0/0`.
 
 The **Facility** dropdown lists each facility by name, sorted by name. Names come from the facility
 table, then the facility's events, then the ID (see the service's `api-reference.md`, "Facility names").
@@ -690,7 +710,10 @@ works when opened directly.
 ## 9. Facility Analytics
 
 **Route:** `/facilities`  
-**Purpose:** Facility leaderboard by compliance rate, deviation count, or event volume. Color-coded compliance column with legend. Non-Compliant Hotspots section (binary: Compliant / Non-Compliant).
+**Purpose:** Facility leaderboard by step compliance, deviation count, or event volume. Color-coded step compliance column with legend. Non-Compliant Hotspots section (patients On Track / Overdue or Missed).
+
+A facility counts every patient with an event carrying its ID. When a source sends one facility under two IDs, each ID
+gets its own row and both count the patients they share.
 
 ### APIs Used
 
@@ -705,23 +728,23 @@ works when opened directly.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Sidebar │  Facility Analytics               [📅 180 days ▼]                 │
 │         │                                                                    │
-│         │  Rank By: [Compliance Rate •] [Deviation Count] [Event Volume]    │
+│         │  Rank By: [Step Compliance •] [Deviation Count] [Event Volume]    │
 │         │  Protocol: [All Protocols ▼]                                      │
 │         │                                                                    │
 │         │  ┌─ Facility Ranking Table ──────────────────────────────────────┐ │
-│         │  │ Rank │ Facility │ Enrollments │ Compliance │ Deviations│Events│ │
-│         │  │  1   │ 0015     │ 89          │ 🟢 82%     │ 5         │ 2800 │ │
-│         │  │  2   │ 0002     │ 156         │ 🟡 74%     │ 12        │ 3200 │ │
-│         │  │  3   │ 0008     │ 62          │ 🔴 58%     │ 22        │ 2100 │ │
+│         │  │ Rank │ Facility │ Tracked Pts │ Step Compl.│ Deviations│Status│ │
+│         │  │  1   │ 0015     │ 89          │ 🟢 82%     │ 5         │Active│ │
+│         │  │  2   │ 0002     │ 156         │ 🟡 74%     │ 12        │Active│ │
+│         │  │  —   │ 0011     │ 0           │ —          │ 0         │Active│ │
 │         │  │                                                              │ │
 │         │  │  Legend: 🟢 ≥80%  🟡 50-79%  🔴 <50%                         │ │
 │         │  └───────────────────────────────────────────────────────────────┘ │
 │         │                                                                    │
 │         │  ┌─ Non-Compliant Hotspots ──────────────────────────────────────┐ │
-│         │  │ Facility │ Total │ Compliant      │ Non-Compliant            │ │
-│         │  │ 0008     │  62   │ 🟢 18 (29%)    │ 🔴 44 (71%)              │ │
-│         │  │ 0002     │ 156   │ 🟢 95 (61%)    │ 🔴 61 (39%)              │ │
-│         │  │ 0015     │  89   │ 🟢 63 (71%)    │ 🔴 26 (29%)              │ │
+│         │  │ Facility │ Total │ On-track │ On Track    │ Overdue or Missed   │ │
+│         │  │ 0008     │  62   │ 29%      │ 🟢 18 (29%) │ 🔴 44 (71%)         │ │
+│         │  │ 0002     │ 156   │ 61%      │ 🟢 95 (61%) │ 🔴 61 (39%)         │ │
+│         │  │ 0015     │  89   │ 71%      │ 🟢 63 (71%) │ 🔴 26 (29%)         │ │
 │         │  └───────────────────────────────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -747,7 +770,9 @@ worst first: most non-compliant patients, then lowest compliance, then facility 
 ## 10. Practitioner Analytics
 
 **Route:** `/practitioners`  
-**Purpose:** Practitioner compliance table with color-coded compliance percentage and legend.
+**Purpose:** Practitioner leaderboard with color-coded step compliance and legend. Steps (Compliant/Total) are the steps
+of the patients the practitioner saw, for enrolments in the date range. A practitioner with no steps shows "—" for rank
+and step compliance and is listed after the scored ones.
 
 ### APIs Used
 
@@ -772,10 +797,10 @@ worst first: most non-compliant patients, then lowest compliance, then facility 
 │         │  Protocol: [All Protocols ▼]  Facility: [All ▼]                  │
 │         │                                                                    │
 │         │  ┌─ Practitioner Table ──────────────────────────────────────────┐ │
-│         │  │ Practitioner    │ Facility │ Enrollments │ Compliance│Deviat. │ │
-│         │  │ Dr. A           │ 0015     │ 45          │ 🟢 88%    │ 2      │ │
-│         │  │ Dr. B           │ 0002     │ 72          │ 🟡 71%    │ 8      │ │
-│         │  │ Nurse C         │ 0008     │ 30          │ 🔴 43%    │ 12     │ │
+│         │  │ Practitioner    │ Facility │ Patients │ Step Compl.│ Steps   │ │
+│         │  │ Dr. A           │ 0015     │ 45       │ 🟢 88%     │ 88/100  │ │
+│         │  │ Dr. B           │ 0002     │ 72       │ 🟡 71%     │ 71/100  │ │
+│         │  │ Nurse C         │ 0008     │ 30       │ —          │ 0/0     │ │
 │         │  │                                                              │ │
 │         │  │  Legend: 🟢 ≥80%  🟡 50-79%  🔴 <50%                         │ │
 │         │  └───────────────────────────────────────────────────────────────┘ │

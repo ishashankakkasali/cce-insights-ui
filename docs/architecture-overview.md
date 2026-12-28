@@ -235,7 +235,7 @@ App (QueryClientProvider + FilterProvider)
 │   └── SamplePairsTable (sample overlapping events)
 │
 ├── /facilities → FacilityAnalytics
-│   ├── RankingSelector (by: complianceRate, deviationCount, eventVolume)
+│   ├── RankingSelector (by: complianceRate = Step Compliance, deviationCount, eventVolume)
 │   ├── FacilityRankingTable (color-coded compliance column with legend)
 │   └── Non-Compliant Hotspots section (facility names, as in the ranking)
 │
