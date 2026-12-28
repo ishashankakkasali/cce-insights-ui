@@ -35,8 +35,6 @@ export const COLUMN_INFO = {
     rank: 'Position by the measure chosen above. A facility with no score, or an inactive one, has no rank (—).',
     facility: FACILITY_NAME,
     deviations: "Deviations (overdue, missed or order violation) of the facility's tracked patients.",
-    outboundEvents: "Referral steps completed in the period by the facility's tracked patients: referrals sent out.",
-    inboundEvents: "Referral acknowledgement steps completed in the period by the facility's tracked patients: referrals acknowledged.",
     status: 'Active: the facility has events or protocol steps in the period. Inactive: neither.',
   },
   facilityHotspots: {

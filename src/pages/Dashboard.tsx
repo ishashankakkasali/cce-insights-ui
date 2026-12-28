@@ -1,7 +1,6 @@
 import { PageHeader } from '../components/shared/PageHeader';
 import { MetricCard } from '../components/shared/MetricCard';
 import { Card } from '../components/shared/Card';
-import { StatusBadge } from '../components/shared/StatusBadge';
 import { LoadingSpinner } from '../components/shared/LoadingSpinner';
 import { ErrorAlert } from '../components/shared/ErrorAlert';
 import { DeviationTrendChart } from '../components/charts/DeviationTrendChart';
@@ -73,11 +72,10 @@ export default function Dashboard() {
       </div>
       </div>
 
-      {/* Consent Metrics — Tiberbu (Kenya SHA protocol) specific */}
+      {/* Consent Metrics */}
       <div className="mt-4 rounded-xl border border-gray-200 p-4">
       <div className="mb-3 flex items-center gap-2">
         <h3 className="text-sm font-semibold text-gray-700">Consent Metrics</h3>
-        <StatusBadge label="Tiberbu" color={{ bg: 'bg-blue-50', text: 'text-blue-700' }} />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <MetricCard

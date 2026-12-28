@@ -152,8 +152,6 @@ export default function FacilityAnalytics() {
                     <th className="pb-2 pr-4"><HeaderWithInfo label="Tracked Patients" info={METRIC_DEFINITIONS.facilityTrackedPatients} /></th>
                     <th className="pb-2 pr-4"><HeaderWithInfo label="Step Compliance" info={METRIC_DEFINITIONS.stepCompliance} /></th>
                     <th className="pb-2 pr-4"><HeaderWithInfo label="Deviations" info={COLUMN_INFO.facilityRanking.deviations} /></th>
-                    <th className="pb-2 pr-4"><HeaderWithInfo label="Outbound Events" info={COLUMN_INFO.facilityRanking.outboundEvents} /></th>
-                    <th className="pb-2 pr-4"><HeaderWithInfo label="Inbound Events" info={COLUMN_INFO.facilityRanking.inboundEvents} /></th>
                     <th className="pb-2"><HeaderWithInfo label="Status" info={COLUMN_INFO.facilityRanking.status} /></th>
                   </tr>
                 </thead>
@@ -180,8 +178,6 @@ export default function FacilityAnalytics() {
                         </span>
                       </td>
                       <td className="py-2 pr-4">{formatNumber(f.activeDeviations)}</td>
-                      <td className="py-2 pr-4">{formatNumber(f.outboundEvents ?? 0)}</td>
-                      <td className="py-2 pr-4">{formatNumber(f.inboundEvents ?? 0)}</td>
                       <td className="py-2">
                         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           isInactive
