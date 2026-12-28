@@ -98,7 +98,7 @@ step compliance above 90%, between 75% and 90%, and below 75%, each out of `scor
 ones with steps to score). **Top 3 / Bottom 3 Facilities** are by step compliance, among scored facilities only; each row
 shows Tracked Patients and Events, with an "i" on each.
 
-**Consent Metrics row** — Tiberbu (Kenya SHA outpatient protocol) specific, shown with a "Tiberbu" badge next to the section heading (`StatusBadge`, `components/shared/StatusBadge.tsx`):
+**Consent Metrics row** — specific to the Kenya SHA outpatient protocol; no source badge on the heading:
 
 | Card | Value Source | Description |
 |------|-------------|-------------|
