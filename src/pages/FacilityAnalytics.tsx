@@ -13,6 +13,8 @@ import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { formatNumber, formatPercentage } from '../utils/formatters';
 import { RANK_BY_OPTIONS, SORT_ORDER_OPTIONS } from '../config';
 import type { RankBy, SortOrder } from '../api/types';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { METRIC_DEFINITIONS, COLUMN_INFO } from '../utils/metricDefinitions';
 
 // Both tables are paged by the service: each page is one call, the cursor being the offset of its
 // first row, and the response gives the total. The ranking's search runs there too, so it covers
@@ -86,10 +88,10 @@ export default function FacilityAnalytics() {
           bgColor="bg-red-50"
         />
         <MetricCard
-          title="> 90% Compliance"
-          description="Active facilities with compliance rate above 90%."
+          title="> 90% Step Compliance"
+          description={METRIC_DEFINITIONS.stepComplianceBand('above 90%')}
           value={formatNumber(facilityMetrics?.above90 ?? 0)}
-          denomination={formatNumber(activeFacilities)}
+          denomination={formatNumber(facilityMetrics?.scoredFacilities ?? 0)}
           bgColor="bg-emerald-50"
         />
       </div>
@@ -145,14 +147,12 @@ export default function FacilityAnalytics() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                    <th className="pb-2 pr-4">Rank</th>
-                    <th className="pb-2 pr-4">Facility</th>
-                    <th className="pb-2 pr-4">Tracked Patients</th>
-                    <th className="pb-2 pr-4">Compliance</th>
-                    <th className="pb-2 pr-4">Deviations</th>
-                    <th className="pb-2 pr-4">Outbound Events</th>
-                    <th className="pb-2 pr-4">Inbound Events</th>
-                    <th className="pb-2">Status</th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Rank" info={COLUMN_INFO.facilityRanking.rank} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Facility" info={COLUMN_INFO.facilityRanking.facility} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Tracked Patients" info={METRIC_DEFINITIONS.facilityTrackedPatients} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Step Compliance" info={METRIC_DEFINITIONS.stepCompliance} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Deviations" info={COLUMN_INFO.facilityRanking.deviations} /></th>
+                    <th className="pb-2"><HeaderWithInfo label="Status" info={COLUMN_INFO.facilityRanking.status} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -178,8 +178,6 @@ export default function FacilityAnalytics() {
                         </span>
                       </td>
                       <td className="py-2 pr-4">{formatNumber(f.activeDeviations)}</td>
-                      <td className="py-2 pr-4">{formatNumber(f.outboundEvents ?? 0)}</td>
-                      <td className="py-2 pr-4">{formatNumber(f.inboundEvents ?? 0)}</td>
                       <td className="py-2">
                         <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           isInactive
@@ -196,7 +194,7 @@ export default function FacilityAnalytics() {
               </table>
             </div>
             <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
-              <span className="font-medium">Compliance:</span>
+              <span className="font-medium">Step compliance:</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-green-500" /> ≥ 80%</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> 50–79%</span>
               <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-red-500" /> &lt; 50%</span>
@@ -242,11 +240,11 @@ export default function FacilityAnalytics() {
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-                    <th className="pb-2 pr-4">Facility</th>
-                    <th className="pb-2 pr-4">Total</th>
-                    <th className="pb-2 pr-4">Compliance Rate</th>
-                    <th className="pb-2 pr-4">Compliant</th>
-                    <th className="pb-2">Non-Compliant</th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Facility" info={COLUMN_INFO.facilityHotspots.facility} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="Total" info={COLUMN_INFO.facilityHotspots.total} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="On-track Rate" info={METRIC_DEFINITIONS.onTrackRate} /></th>
+                    <th className="pb-2 pr-4"><HeaderWithInfo label="On Track" info={COLUMN_INFO.facilityHotspots.onTrack} /></th>
+                    <th className="pb-2"><HeaderWithInfo label="Overdue or Missed" info={COLUMN_INFO.facilityHotspots.overdueOrMissed} /></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">

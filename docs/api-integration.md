@@ -519,7 +519,7 @@ export interface FacilityRanking {
   rank: number;
   facilityId: string;
   totalEnrollments: number;
-  complianceRate: number;
+  complianceRate: number | null; // step compliance; null when the facility has no steps
   activeDeviations: number;
   totalEvents: number;
 }

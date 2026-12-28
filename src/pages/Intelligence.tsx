@@ -9,6 +9,8 @@ import { useIntelligenceSummary } from '../hooks/useIntelligence';
 import { useActionOrder } from '../hooks/useProtocols';
 import { formatNumber } from '../utils/formatters';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { HeaderWithInfo } from '../components/shared/InfoTip';
+import { COLUMN_INFO } from '../utils/metricDefinitions';
 
 const STATUS_COLORS: Record<string, string> = {
   DELIVERED: '#22c55e',
@@ -89,9 +91,9 @@ export default function Intelligence() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b text-gray-500">
-                  <th className="pb-2 font-medium">Adaptor</th>
-                  <th className="pb-2 font-medium">Status</th>
-                  <th className="pb-2 font-medium">Destinations</th>
+                  <th className="pb-2 font-medium"><HeaderWithInfo label="Adaptor" info={COLUMN_INFO.intelligenceAdaptors.adaptor} /></th>
+                  <th className="pb-2 font-medium"><HeaderWithInfo label="Status" info={COLUMN_INFO.intelligenceAdaptors.status} /></th>
+                  <th className="pb-2 font-medium"><HeaderWithInfo label="Destinations" info={COLUMN_INFO.intelligenceAdaptors.destinations} /></th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -131,10 +133,10 @@ export default function Intelligence() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b text-xs font-medium uppercase text-gray-500">
-                  <th className="pb-2 pr-4">#</th>
-                  <th className="pb-2 pr-4">Action</th>
-                  <th className="pb-2 pr-4">Trigger</th>
-                  <th className="pb-2">Parent Step</th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="#" info={COLUMN_INFO.intelligenceActions.order} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Action" info={COLUMN_INFO.intelligenceActions.action} /></th>
+                  <th className="pb-2 pr-4"><HeaderWithInfo label="Trigger" info={COLUMN_INFO.intelligenceActions.trigger} /></th>
+                  <th className="pb-2"><HeaderWithInfo label="Parent Step" info={COLUMN_INFO.intelligenceActions.parentStep} /></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">

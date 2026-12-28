@@ -566,7 +566,8 @@ export interface PractitionerRanking {
   facilityId: string | null;
   facilityName: string | null;
   totalPatients: number;
-  complianceRate: number;
+  /** Steps completed with no deviation / all steps; null with no steps. */
+  complianceRate: number | null;
   totalSteps: number;
   completedSteps: number;
   activeDeviations: number;

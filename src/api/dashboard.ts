@@ -23,8 +23,10 @@ export interface ComplianceMetric {
 export interface FacilityComplianceMetric {
   /** Every known facility: the facility table plus any facility seen only in events. */
   trackedFacilities: number;
-  /** Facilities with events or protocol steps in the period; the compliance bands count only these. */
+  /** Facilities with events or protocol steps in the period. */
   activeFacilities: number;
+  /** Active facilities with steps to score; the step-compliance bands count only these. */
+  scoredFacilities: number;
   above90: number;
   between75And90: number;
   below75: number;
@@ -32,6 +34,8 @@ export interface FacilityComplianceMetric {
 
 export interface PractitionerComplianceMetric {
   trackedPractitioners: number;
+  /** Practitioners with steps to score; the step-compliance bands count only these. */
+  scoredPractitioners: number;
   above90: number;
   between75And90: number;
   below75: number;
