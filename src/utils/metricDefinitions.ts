@@ -32,7 +32,7 @@ export const COLUMN_INFO = {
     events: 'Events that carried this facility ID and reached the matcher, with their clinical time in the period. Duplicates are left out.',
   },
   facilityRanking: {
-    rank: 'Position by the measure chosen above. A facility with no score, or an inactive one, has no rank (—).',
+    rank: 'Position by the measure chosen above; sorted by facility name, the position by step compliance. A facility with no score, or an inactive one, has no rank (—).',
     facility: FACILITY_NAME,
     deviations: "Deviations (overdue, missed or order violation) of the facility's tracked patients.",
     outboundEvents: "Referral steps completed in the period by the facility's tracked patients: referrals sent out.",
@@ -46,7 +46,7 @@ export const COLUMN_INFO = {
     overdueOrMissed: 'Tracked patients with at least one step still open past its due date (overdue or missed).',
   },
   practitionerRanking: {
-    rank: 'Position by the measure chosen above. A practitioner with no score has no rank (—).',
+    rank: 'Position by the measure chosen above; sorted by practitioner name, the position by step compliance. A practitioner with no score has no rank (—).',
     practitioner: 'The practitioner named on the events.',
     facility: 'The facility ID on the first of this practitioner\'s events that carries one.',
     patients: 'Patients with at least one event in the period that names this practitioner.',
