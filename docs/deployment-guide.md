@@ -97,6 +97,7 @@ value.
 | `VITE_POLLING_INTERVAL` | `60000` | Dashboard auto-refresh interval (ms) |
 | `VITE_DEFAULT_DATE_RANGE_DAYS` | `90` | Default date range filter |
 | `VITE_TIMEZONE` | `UTC` | IANA display timezone (e.g. `Africa/Kigali`). API timestamps are shown in this zone, and the selected date range is converted from it to UTC before being sent (the insights-service is UTC only). Invalid names fall back to UTC |
+| `VITE_AREA_FILTER_LABEL` | `County` on demo-tiberbu, empty elsewhere (Dockerfile default) | Name of the global area filter shown before Facility: `County` in Kenya, `District` in Rwanda. Its options and messages follow it (All districts, No district...). Empty: no area filter, the header shows Facility and the dates only, and a `?county=` in a link is ignored. Read at runtime in Docker |
 
 ### Caddy Configuration
 

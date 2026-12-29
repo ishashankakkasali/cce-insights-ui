@@ -32,7 +32,10 @@ export interface PaginatedResponse<T> {
 export interface GlobalFilters {
   startDate?: string;
   endDate?: string;
+  /** The global Facility filter: one facility ID. Wins over county. */
   facilityId?: string;
+  /** The global County filter: every facility whose county this is. */
+  county?: string;
 }
 
 // ─── Compliance Summaries ────────────────────────────────────
@@ -606,6 +609,8 @@ export interface ProcessingQuality {
 export interface FacilityLookup {
   id: string;
   name: string;
+  /** The facility's county in the facility table; absent when it has none. */
+  county?: string;
 }
 
 export interface AtRiskHotspot {

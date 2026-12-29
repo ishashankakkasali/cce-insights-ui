@@ -1,9 +1,10 @@
 import { useState, useContext } from 'react';
 import { PageHeader } from '../components/shared/PageHeader';
 import { Card } from '../components/shared/Card';
-import { FilterContext } from '../context/FilterContext';
+import { FilterContext, countyLabel } from '../context/FilterContext';
 import { useGlobalFilters } from '../hooks/useGlobalFilters';
 import { getExportUrl } from '../api/exports';
+import { areaFilter } from '../utils/areaFilter';
 
 export default function Exports() {
   const { startDate, endDate } = useContext(FilterContext);
@@ -11,13 +12,13 @@ export default function Exports() {
   const filters = useGlobalFilters();
   const [format, setFormat] = useState<'json' | 'csv'>('json');
   const [protocolId, setProtocolId] = useState('');
-  const [facilityId, setFacilityId] = useState('');
 
   const handleDownload = () => {
     const url = getExportUrl({
       format,
       protocolDefinitionId: protocolId || undefined,
-      facilityId: facilityId || undefined,
+      facilityId: filters.facilityId,
+      county: filters.county,
       startDate: filters.startDate,
       endDate: filters.endDate,
     });
@@ -71,13 +72,8 @@ export default function Exports() {
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700">Facility</label>
-            <input
-              type="text"
-              value={facilityId}
-              onChange={(e) => setFacilityId(e.target.value)}
-              placeholder="All Facilities"
-              className="w-full max-w-md rounded-lg border border-gray-300 px-3 py-2 text-sm placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-            />
+            <p className="text-sm text-gray-600">{filters.facilityId ?? (filters.county ? `All facilities: ${countyLabel(filters.county)}` : 'All facilities')}</p>
+            <p className="text-xs text-gray-400 mt-0.5">Uses the global {areaFilter() ? `${areaFilter()!.label} and ` : ''}Facility filters</p>
           </div>
 
           <div>
