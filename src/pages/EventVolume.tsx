@@ -26,6 +26,7 @@ export default function EventVolume() {
   const [interval, setInterval] = useState('weekly');
   const [activeTab, setActiveTab] = useState<Tab>('resource-type');
   const [facilityPage, setFacilityPage] = useState(1);
+  const [facilitySearch, setFacilitySearch] = useState('');
   const [zeroMatchPage, setZeroMatchPage] = useState(1);
   const [highlightedMetric, setHighlightedMetric] = useState<'total' | 'zero-match' | null>(null);
   const resourceTypeSectionRef = useRef<HTMLDivElement>(null);
@@ -109,14 +110,24 @@ export default function EventVolume() {
     [facilityRowsWithName],
   );
 
-  const facilityTotalCount = facilityRowsWithName.length;
+  // The By Facility search: name or ID, ignoring case, over the whole list (it is loaded whole).
+  const facilityQuery = facilitySearch.trim().toLowerCase();
+  const foundFacilities = useMemo(
+    () => (facilityQuery
+      ? facilityRowsWithName.filter((r) =>
+        r.facilityName.toLowerCase().includes(facilityQuery) || r.facilityId.toLowerCase().includes(facilityQuery))
+      : facilityRowsWithName),
+    [facilityRowsWithName, facilityQuery],
+  );
+
+  const facilityTotalCount = foundFacilities.length;
   const facilityTotalPages = Math.max(1, Math.ceil(facilityTotalCount / FACILITY_PAGE_SIZE));
   const paginatedFacilities = useMemo(
-    () => facilityRowsWithName.slice(
+    () => foundFacilities.slice(
       (facilityPage - 1) * FACILITY_PAGE_SIZE,
       facilityPage * FACILITY_PAGE_SIZE,
     ),
-    [facilityRowsWithName, facilityPage],
+    [foundFacilities, facilityPage],
   );
 
   useEffect(() => {
@@ -223,7 +234,7 @@ export default function EventVolume() {
         ref={resourceTypeSectionRef}
         className={`mt-6 scroll-mt-24 ${highlightedMetric === 'total' ? 'ring-2 ring-blue-400 ring-offset-2 rounded-xl' : ''}`}
       >
-        <div className="flex border-b border-gray-200">
+        <div className="flex items-end border-b border-gray-200">
           {tabs.map((tab) => (
             <button
               key={tab.key}
@@ -237,6 +248,17 @@ export default function EventVolume() {
               {tab.label}
             </button>
           ))}
+          <div className="flex-1" />
+          {activeTab === 'facility' && (
+            <input
+              type="search"
+              aria-label="Search Facility"
+              placeholder="Search facility by name or ID..."
+              value={facilitySearch}
+              onChange={(e) => { setFacilitySearch(e.target.value); setFacilityPage(1); }}
+              className="mb-1.5 w-64 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            />
+          )}
         </div>
 
         <div className="mt-4">
@@ -262,6 +284,11 @@ export default function EventVolume() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
+                        {facilityQuery && paginatedFacilities.length === 0 && (
+                          <tr><td colSpan={3} className="py-6 text-center text-gray-400">
+                            No facility matches "{facilitySearch.trim()}".
+                          </td></tr>
+                        )}
                         {paginatedFacilities.map((f) => (
                           <tr key={f.facilityId} className="hover:bg-gray-50">
                             <td className="py-2 pr-4 font-medium text-gray-900">

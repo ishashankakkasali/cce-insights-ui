@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { FacilityFilter } from './FacilityFilter';
 import { FilterContext, type FilterContextValue } from '../../context/FilterContext';
 import type { FacilityLookup } from '../../api/types';
@@ -34,40 +34,54 @@ function renderWithContext(overrides: Partial<FilterContextValue> = {}) {
   return { setFacilityId };
 }
 
+const open = () => fireEvent.click(screen.getByLabelText('Facility'));
+const listed = () =>
+  within(screen.getByRole('listbox', { name: 'Facility' })).getAllByRole('button').map((b) => b.textContent);
+const choose = (text: string) =>
+  fireEvent.click(within(screen.getByRole('listbox', { name: 'Facility' })).getByText(text));
+
 describe('FacilityFilter', () => {
-  it('renders All Facilities plus every facility option when no district is selected', () => {
+  it('lists All Facilities plus every facility when no district is selected', () => {
     renderWithContext();
-    expect(screen.getByRole('option', { name: 'All Facilities' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Aditmari UHC' })).toBeInTheDocument();
-    expect(screen.getAllByRole('option')).toHaveLength(4); // All Facilities + 3 facilities
+    open();
+    expect(listed()).toEqual(['All Facilities', 'Aditmari UHC', 'NCD Upazila1302', 'NCD Upazila9302']);
   });
 
   it('selecting a facility calls setFacilityId with that id', () => {
     const { setFacilityId } = renderWithContext();
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: '11' } });
+    open();
+    choose('Aditmari UHC');
     expect(setFacilityId).toHaveBeenCalledWith('11');
   });
 
   it('selecting "All Facilities" clears the filter (undefined)', () => {
     const { setFacilityId } = renderWithContext({ facilityId: '11' });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } });
+    expect(screen.getByLabelText('Facility')).toHaveTextContent('Aditmari UHC');
+    open();
+    choose('All Facilities');
     expect(setFacilityId).toHaveBeenCalledWith(undefined);
+  });
+
+  it('searches by name or ID', () => {
+    renderWithContext();
+    open();
+    fireEvent.change(screen.getByLabelText('Search facility name or ID'), { target: { value: '9302' } });
+    expect(listed()).toEqual(['NCD Upazila9302']);
+    fireEvent.change(screen.getByLabelText('Search facility name or ID'), { target: { value: 'aditmari' } });
+    expect(listed()).toEqual(['Aditmari UHC']);
   });
 
   it('constrains options to the selected district', () => {
     renderWithContext({ district: 'Gasabo' });
+    open();
     // Only the Gasabo facility (NCD Upazila / 1302) should be selectable, not Kigali's or Kicukiro's.
-    expect(screen.getAllByRole('option')).toHaveLength(2); // All Facilities + 1 facility
-    expect(screen.getByRole('option', { name: 'NCD Upazila' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'Aditmari UHC' })).not.toBeInTheDocument();
+    expect(listed()).toEqual(['All Facilities', 'NCD Upazila']);
   });
 
   it('disambiguates same-name facilities across districts with the facility id', () => {
-    renderWithContext();
-    // Both "NCD Upazila" facilities (1302 in Gasabo, 9302 in Kicukiro) are in scope (no district
-    // selected) and share a name, so each option must be suffixed with its id.
-    expect(screen.getByRole('option', { name: 'NCD Upazila (1302)' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'NCD Upazila (9302)' })).toBeInTheDocument();
+    renderWithContext({ facilityId: '9302' });
+    // Both "NCD Upazila" facilities share a name in scope, so each shows its id.
+    expect(screen.getByLabelText('Facility')).toHaveTextContent('NCD Upazila (9302)');
   });
 
   it('resets the facility selection when the district changes and it no longer belongs', () => {

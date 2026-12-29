@@ -1,11 +1,12 @@
 import { useContext, useEffect, useMemo } from 'react';
 import { FilterContext } from '../../context/FilterContext';
 import { useFacilityLookup } from '../../hooks/useLookups';
-import { findDuplicateFacilityNames, formatFacilityDisplayName } from '../../utils/facilityDisplay';
+import { findDuplicateFacilityNames, getFacilityLabel } from '../../utils/facilityDisplay';
+import { SearchableSelect } from './SearchableSelect';
 
 /**
- * Global Facility filter (header, next to District). Scopes every page to the selected
- * facility, alongside the district and date range. "All Facilities" clears it.
+ * Global Facility filter (header, next to District): a searchable list (name or ID). Scopes every
+ * page to the selected facility, alongside the district and date range. "All Facilities" clears it.
  *
  * Options are constrained to the selected District (mirrors the per-page pickers this replaced,
  * e.g. Deviations'/Compliance Overview's old `!district || f.district === district` filter) — a
@@ -36,20 +37,20 @@ export function FacilityFilter() {
   }, [district, facilityId, facilityOptions, setFacilityId]);
 
   return (
-    <div className="flex items-center gap-2">
-      <label className="text-xs font-medium text-blue-100">Facility</label>
-      <select
-        value={facilityId || ''}
-        onChange={(e) => setFacilityId(e.target.value || undefined)}
-        className="w-48 truncate rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-      >
-        <option value="">All Facilities</option>
-        {facilityOptions.map((f) => (
-          <option key={f.id} value={f.id}>
-            {formatFacilityDisplayName({ facilityId: f.id, facilityName: f.name }, duplicateNames)}
-          </option>
-        ))}
-      </select>
-    </div>
+    <SearchableSelect
+      label="Facility"
+      value={facilityId}
+      options={facilityOptions.map((f) => {
+        const name = getFacilityLabel({ facilityId: f.id, facilityName: f.name });
+        // A name more than one facility carries shows its ID, as in the Facility Ranking table
+        return { value: f.id, label: name, detail: duplicateNames.has(name) ? f.id : undefined };
+      })}
+      onChange={setFacilityId}
+      allLabel="All Facilities"
+      searchPlaceholder="Search facility name or ID"
+      isLoading={facilities.isLoading}
+      widthClass="w-48"
+      labelClass="text-xs font-medium text-blue-100"
+    />
   );
 }
