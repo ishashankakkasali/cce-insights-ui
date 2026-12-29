@@ -524,7 +524,7 @@ export interface FacilityRanking {
   totalEvents: number;
 }
 
-export type RankBy = 'complianceRate' | 'deviationCount' | 'eventVolume';
+export type RankBy = 'complianceRate' | 'deviationCount' | 'facilityName';
 export type SortOrder = 'asc' | 'desc';
 
 // ─── Processing Quality ──────────────────────────────────────

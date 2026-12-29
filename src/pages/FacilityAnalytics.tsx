@@ -11,7 +11,7 @@ import { useAtRiskHotspots } from '../hooks/usePatients';
 import { useIsDuplicateFacilityName } from '../hooks/useFacilityNames';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { formatNumber, formatPercentage } from '../utils/formatters';
-import { RANK_BY_OPTIONS, SORT_ORDER_OPTIONS } from '../config';
+import { NAME_ORDER_OPTIONS, RANK_BY_OPTIONS, SORT_ORDER_OPTIONS } from '../config';
 import type { RankBy, SortOrder } from '../api/types';
 import { HeaderWithInfo } from '../components/shared/InfoTip';
 import { METRIC_DEFINITIONS, COLUMN_INFO } from '../utils/metricDefinitions';
@@ -105,7 +105,14 @@ export default function FacilityAnalytics() {
           {RANK_BY_OPTIONS.map((opt) => (
             <button
               key={opt.value}
-              onClick={() => { setRankBy(opt.value as RankBy); setPage(1); }}
+              onClick={() => {
+                // Moving to or from name order starts it the natural way: A to Z, or best first
+                if ((opt.value === 'facilityName') !== (rankBy === 'facilityName')) {
+                  setOrder(opt.value === 'facilityName' ? 'asc' : 'desc');
+                }
+                setRankBy(opt.value as RankBy);
+                setPage(1);
+              }}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                 rankBy === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
@@ -115,7 +122,7 @@ export default function FacilityAnalytics() {
           ))}
         </div>
         <div className="flex gap-2 items-end">
-          {SORT_ORDER_OPTIONS.map((opt) => (
+          {(rankBy === 'facilityName' ? NAME_ORDER_OPTIONS : SORT_ORDER_OPTIONS).map((opt) => (
             <button
               key={opt.value}
               onClick={() => { setOrder(opt.value as SortOrder); setPage(1); }}
