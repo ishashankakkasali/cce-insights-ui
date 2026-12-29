@@ -31,7 +31,7 @@ function inactiveFacility(index: number): FacilityRanking {
 
 // The service pages and searches: the mocks do the same, so each page holds only its rows, and they
 // record what the page asked for.
-type PageParams = { limit?: number; cursor?: string; search?: string; rankBy?: string; order?: string };
+type PageParams = { limit?: number; cursor?: string; search?: string; rankBy?: string; order?: string; protocolDefinitionId?: string };
 let rankingCalls: PageParams[] = [];
 let hotspotCalls: PageParams[] = [];
 function servePage<T extends { facilityId: string; facilityName?: string | null }>(rows: T[], params: PageParams = {}) {
@@ -60,14 +60,16 @@ vi.mock('../hooks/usePatients', () => ({
     return { data: servePage(hotspots, params), isLoading: false, error: null };
   },
 }));
+let protocols: { id: string; title: string; url: string; version: string }[] = [];
 vi.mock('../hooks/useLookups', () => ({
-  useProtocols: () => ({ data: [], isLoading: false }),
+  useProtocols: () => ({ data: protocols, isLoading: false }),
   useFacilityLookup: () => ({ data: [] }),
 }));
 
 beforeEach(() => {
   rankings = twoFacilities;
   hotspots = [];
+  protocols = [];
   rankingCalls = [];
   hotspotCalls = [];
 });
@@ -169,7 +171,7 @@ describe('FacilityAnalytics — facilities from the facility table', () => {
     renderPage();
     fireEvent.click(screen.getByText('Next →'));
 
-    fireEvent.change(screen.getByPlaceholderText('Name or ID...'), { target: { value: 'Dispensary 03' } });
+    fireEvent.change(screen.getByLabelText('Search Facility'), { target: { value: 'Dispensary 03' } });
     expect(rankingCalls[rankingCalls.length - 1]?.search).toBeUndefined();
     act(() => { vi.advanceTimersByTime(300); });
 
@@ -181,7 +183,7 @@ describe('FacilityAnalytics — facilities from the facility table', () => {
   it('finds a facility by its ID', () => {
     vi.useFakeTimers();
     renderPage();
-    fireEvent.change(screen.getByPlaceholderText('Name or ID...'), { target: { value: 'fid-14-116996' } });
+    fireEvent.change(screen.getByLabelText('Search Facility'), { target: { value: 'fid-14-116996' } });
     act(() => { vi.advanceTimersByTime(300); });
 
     expect(screen.getByText('Ena Dispensary')).toBeInTheDocument();
@@ -230,5 +232,46 @@ describe('FacilityAnalytics — facilities from the facility table', () => {
     expect(rankingCalls[rankingCalls.length - 1]).toMatchObject({ rankBy: 'deviationCount', order: 'desc' });
     expect(screen.getByText('Best First')).toBeInTheDocument();
     expect(screen.queryByText('A → Z')).not.toBeInTheDocument();
+  });
+
+  it('sends the protocol and the search to the hotspots too, and takes both back to their first page', () => {
+    vi.useFakeTimers();
+    protocols = [
+      { id: 'P-NCD', title: 'NCD', url: 'http://x/ncd', version: '1' },
+      { id: 'P-KE', title: 'Kenya Facility Service', url: 'http://x/ke', version: '1' },
+    ];
+    hotspots = Array.from({ length: 12 }, (_, index) => hotspot(index + 1));
+    renderPage();
+    expect(hotspotCalls[hotspotCalls.length - 1]).toMatchObject({ protocolDefinitionId: 'P-NCD' });
+
+    fireEvent.click(within(screen.getByText('Non-Compliant Hotspots').closest('.rounded-xl') as HTMLElement).getByText('Next →'));
+    fireEvent.change(screen.getByDisplayValue('NCD (v1)'), { target: { value: 'P-KE' } });
+    expect(hotspotCalls[hotspotCalls.length - 1]).toMatchObject({ protocolDefinitionId: 'P-KE', cursor: undefined });
+
+    fireEvent.change(screen.getByLabelText('Search Facility'), { target: { value: 'Hotspot 11' } });
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(hotspotCalls[hotspotCalls.length - 1]).toMatchObject({ search: 'Hotspot 11', cursor: undefined });
+    expect(screen.getByText('Hotspot 11')).toBeInTheDocument();
+    expect(screen.queryByText('Hotspot 01')).not.toBeInTheDocument();
+  });
+
+  it('says so in each card when the search matches nothing', () => {
+    vi.useFakeTimers();
+    hotspots = [hotspot(1)];
+    renderPage();
+    fireEvent.change(screen.getByLabelText('Search Facility'), { target: { value: 'zzz' } });
+    act(() => { vi.advanceTimersByTime(300); });
+
+    expect(screen.getAllByText('No facility matches "zzz".')).toHaveLength(2);
+  });
+
+  it('keeps the sort in the ranking card: it never reaches the hotspots', () => {
+    renderPage();
+    const rankingCard = screen.getByText('Facility Ranking').closest('.rounded-xl') as HTMLElement;
+    expect(within(rankingCard).getByRole('group', { name: 'Rank by' })).toBeInTheDocument();
+
+    fireEvent.click(within(rankingCard).getByText('Facility Name'));
+    expect(rankingCalls[rankingCalls.length - 1]).toMatchObject({ rankBy: 'facilityName' });
+    expect(hotspotCalls.every((c) => !('rankBy' in c) && !('order' in c))).toBe(true);
   });
 });

@@ -20,6 +20,7 @@ import {
 import { eventSpan, stepEvents, type StepEvents } from '../utils/stepEvents';
 import { HeaderWithInfo } from '../components/shared/InfoTip';
 import { COLUMN_INFO } from '../utils/metricDefinitions';
+import { areaFilter } from '../utils/areaFilter';
 
 // PENDING is a UI-only state: the step exists but its event has not arrived and no deadline has
 // been breached. The API reports it as NOT_STARTED, the same as an action with no step yet, and only
@@ -471,7 +472,10 @@ export default function PatientDetail() {
         <div className="mb-2">
           <Link to="/compliance/patients" className="text-sm text-blue-600 hover:text-blue-700">← Back to Patient List</Link>
         </div>
-        <PageHeader title={`Patient: ${patientId}`} />
+        <PageHeader
+          title={`Patient: ${patientId}`}
+          description={`Showing this patient's full record; the ${areaFilter() ? `${areaFilter()!.label}, ` : ''}Facility and date filters choose which patients are listed.`}
+        />
       </div>
 
       {isLoading && <Card title="Protocol Journey"><LoadingSpinner /></Card>}

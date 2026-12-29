@@ -7,6 +7,7 @@ import type {
 export function getDeviations(params?: {
   deviationType?: string;
   facilityId?: string;
+  county?: string;
   protocolDefinitionId?: string;
   startDate?: string;
   endDate?: string;
@@ -19,6 +20,7 @@ export function getDeviations(params?: {
   return apiGetPaginated<DeviationRecord>('/deviations', {
     deviationType: params?.deviationType,
     facilityId: params?.facilityId,
+    county: params?.county,
     protocolDefinitionId: params?.protocolDefinitionId,
     startDate: params?.startDate,
     endDate: params?.endDate,
@@ -32,6 +34,7 @@ export function getDeviations(params?: {
 export function getDeviationTrends(params?: {
   interval?: string;
   facilityId?: string;
+  county?: string;
   protocolDefinitionId?: string;
   startDate?: string;
   endDate?: string;
@@ -39,6 +42,7 @@ export function getDeviationTrends(params?: {
   return apiGet('/deviations/trends', {
     interval: params?.interval,
     facilityId: params?.facilityId,
+    county: params?.county,
     protocolDefinitionId: params?.protocolDefinitionId,
     startDate: params?.startDate,
     endDate: params?.endDate,
@@ -49,6 +53,7 @@ export function getDeviationsByAction(params?: {
   protocolDefinitionId?: string;
   deviationType?: string;
   facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
   limit?: number;
@@ -57,6 +62,7 @@ export function getDeviationsByAction(params?: {
     protocolDefinitionId: params?.protocolDefinitionId,
     deviationType: params?.deviationType,
     facilityId: params?.facilityId,
+    county: params?.county,
     startDate: params?.startDate,
     endDate: params?.endDate,
     limit: params?.limit?.toString(),
@@ -66,12 +72,14 @@ export function getDeviationsByAction(params?: {
 export function getDeviationResolutionRate(params?: {
   protocolDefinitionId?: string;
   facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
 }): Promise<DeviationResolution> {
   return apiGet('/deviations/resolution-rate', {
     protocolDefinitionId: params?.protocolDefinitionId,
     facilityId: params?.facilityId,
+    county: params?.county,
     startDate: params?.startDate,
     endDate: params?.endDate,
   });
@@ -81,10 +89,12 @@ export function getIntelligenceSummary(params?: {
   startDate?: string;
   endDate?: string;
   facilityId?: string;
+  county?: string;
 }): Promise<IntelligenceSummary> {
   return apiGet('/deviations/intelligence-summary', {
     startDate: params?.startDate,
     endDate: params?.endDate,
     facilityId: params?.facilityId,
+    county: params?.county,
   });
 }
