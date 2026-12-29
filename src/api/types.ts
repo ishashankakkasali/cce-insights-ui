@@ -554,7 +554,7 @@ export interface FacilityRanking {
   patientsFromHIE: number;
 }
 
-export type RankBy = 'complianceRate' | 'deviationCount' | 'eventVolume';
+export type RankBy = 'complianceRate' | 'deviationCount' | 'facilityName';
 export type SortOrder = 'asc' | 'desc';
 
 // ─── Practitioner Analytics ──────────────────────────────────
@@ -574,7 +574,7 @@ export interface PractitionerRanking {
   totalEvents: number;
 }
 
-export type PractitionerRankBy = 'complianceRate' | 'totalPatients' | 'totalEvents';
+export type PractitionerRankBy = 'complianceRate' | 'totalPatients' | 'totalEvents' | 'practitionerName';
 
 // ─── Processing Quality ──────────────────────────────────────
 
