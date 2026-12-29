@@ -4,6 +4,7 @@ import type { ComplianceSummary, FacilitySummary, PatientCompliance, GlobalFilte
 export function getAllProtocolsComplianceSummary(filters?: GlobalFilters): Promise<ComplianceSummary> {
   return apiGet('/protocols/compliance-summary', {
     facilityId: filters?.facilityId,
+    county: filters?.county,
     startDate: filters?.startDate,
     endDate: filters?.endDate,
   });
@@ -15,6 +16,7 @@ export function getProtocolComplianceSummary(
 ): Promise<ComplianceSummary> {
   return apiGet(`/protocols/${encodeURIComponent(protocolDefinitionId)}/compliance-summary`, {
     facilityId: filters?.facilityId,
+    county: filters?.county,
     startDate: filters?.startDate,
     endDate: filters?.endDate,
   });
@@ -36,6 +38,7 @@ export function getProtocolPatients(
   params?: {
     status?: string;
     facilityId?: string;
+    county?: string;
     limit?: number;
     cursor?: string;
     patientId?: string;
@@ -48,6 +51,7 @@ export function getProtocolPatients(
     {
       status: params?.status,
       facilityId: params?.facilityId,
+      county: params?.county,
       limit: (params?.limit ?? 20).toString(),
       cursor: params?.cursor,
       patientId: params?.patientId,

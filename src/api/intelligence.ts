@@ -17,9 +17,13 @@ export interface IntelligenceSummary {
 export function getIntelligenceSummary(params?: {
   startDate?: string;
   endDate?: string;
+  facilityId?: string;
+  county?: string;
 }): Promise<IntelligenceSummary> {
   return apiGet('/intelligence/summary', {
     startDate: params?.startDate,
     endDate: params?.endDate,
+    facilityId: params?.facilityId,
+    county: params?.county,
   });
 }

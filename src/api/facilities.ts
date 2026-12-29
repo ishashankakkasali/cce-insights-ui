@@ -11,6 +11,9 @@ export function getFacilityRanking(params?: {
   cursor?: string;
   /** A facility's name or ID, or part of one, ignoring case. */
   search?: string;
+  /** The global Facility and County filters: the ranking keeps only that facility, or that county's. */
+  facilityId?: string;
+  county?: string;
 }) {
   return apiGetPaginated<FacilityRanking>('/facilities/ranking', {
     protocolDefinitionId: params?.protocolDefinitionId,
@@ -21,5 +24,7 @@ export function getFacilityRanking(params?: {
     limit: params?.limit?.toString(),
     cursor: params?.cursor,
     search: params?.search,
+    facilityId: params?.facilityId,
+    county: params?.county,
   });
 }

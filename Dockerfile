@@ -22,13 +22,16 @@ ARG VITE_KEYCLOAK_CLIENT_ID="cce-insights-ui"
 # The image is served under /insights by the ingress, so the SPA router base path is /insights.
 ARG VITE_ROUTER_BASE="/insights"
 ARG VITE_TIMEZONE="UTC"
+# The global area filter's name ("County" in Kenya, "District" in Rwanda); empty for no area filter.
+ARG VITE_AREA_FILTER_LABEL="County"
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
     VITE_AUTH_ENABLED=$VITE_AUTH_ENABLED \
     VITE_KEYCLOAK_URL=$VITE_KEYCLOAK_URL \
     VITE_KEYCLOAK_REALM=$VITE_KEYCLOAK_REALM \
     VITE_KEYCLOAK_CLIENT_ID=$VITE_KEYCLOAK_CLIENT_ID \
     VITE_ROUTER_BASE=$VITE_ROUTER_BASE \
-    VITE_TIMEZONE=$VITE_TIMEZONE
+    VITE_TIMEZONE=$VITE_TIMEZONE \
+    VITE_AREA_FILTER_LABEL=$VITE_AREA_FILTER_LABEL
 
 RUN npm run build
 

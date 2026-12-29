@@ -4,6 +4,7 @@ export function getExportUrl(params: {
   format: 'json' | 'csv';
   protocolDefinitionId?: string;
   facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
 }): string {
@@ -11,6 +12,7 @@ export function getExportUrl(params: {
     format: params.format,
     protocolDefinitionId: params.protocolDefinitionId,
     facilityId: params.facilityId,
+    county: params.county,
     startDate: params.startDate,
     endDate: params.endDate,
   });

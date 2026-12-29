@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { PageHeader } from '../components/shared/PageHeader';
 import { MetricCard } from '../components/shared/MetricCard';
 import { Card } from '../components/shared/Card';
@@ -16,6 +16,7 @@ import { formatNumber, formatPercentage } from '../utils/formatters';
 import { INTERVAL_OPTIONS } from '../config';
 import { useIsDuplicateFacilityName } from '../hooks/useFacilityNames';
 import { useCursorPaging } from '../hooks/useCursorPaging';
+import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import { FacilityName } from '../components/shared/FacilityName';
 import { HeaderWithInfo } from '../components/shared/InfoTip';
 import { COLUMN_INFO } from '../utils/metricDefinitions';
@@ -24,18 +25,46 @@ const EVENTS_TABLE_PAGE_SIZE = 20;
 
 type Tab = 'resource-type' | 'facility' | 'practitioner' | 'source' | 'processing-quality';
 
+/** The search for the open table, at the right end of the tab bar, so the card starts with its table. */
+function TableSearch({ label, placeholder, value, onChange }: {
+  label: string; placeholder: string; value: string; onChange: (v: string) => void;
+}) {
+  return (
+    <input
+      type="search"
+      aria-label={label}
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="mb-1.5 w-64 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+    />
+  );
+}
+
 export default function EventVolume() {
   const [interval, setInterval] = useState('weekly');
   const [activeTab, setActiveTab] = useState<Tab>('resource-type');
   const facilityPaging = useCursorPaging();
   const practPaging = useCursorPaging();
+  // Each table's search runs in the service, over the whole list, once typing pauses.
+  const [facilitySearch, setFacilitySearch] = useState('');
+  const [practSearch, setPractSearch] = useState('');
+  const facilityQuery = useDebouncedValue(facilitySearch.trim());
+  const practQuery = useDebouncedValue(practSearch.trim());
+  const { reset: resetFacilityPaging } = facilityPaging;
+  const { reset: resetPractPaging } = practPaging;
+  // A new search is a new list: start again from its first page.
+  useEffect(() => { resetFacilityPaging(); }, [facilityQuery, resetFacilityPaging]);
+  useEffect(() => { resetPractPaging(); }, [practQuery, resetPractPaging]);
 
   const summary = useEventSummary();
   const trends = useEventTrends(interval);
   const byResourceType = useEventsByResourceType();
   // Both tables are paged by the API; a limit is what turns paging on for the by-facility list.
-  const byFacility = useEventsByFacility({ limit: EVENTS_TABLE_PAGE_SIZE, cursor: facilityPaging.cursor });
-  const byPractitioner = useEventsByPractitioner({ limit: EVENTS_TABLE_PAGE_SIZE, cursor: practPaging.cursor });
+  const byFacility = useEventsByFacility({
+    limit: EVENTS_TABLE_PAGE_SIZE, cursor: facilityPaging.cursor, search: facilityQuery || undefined });
+  const byPractitioner = useEventsByPractitioner({
+    limit: EVENTS_TABLE_PAGE_SIZE, cursor: practPaging.cursor, search: practQuery || undefined });
   const facilityRows = useMemo(
     () => [...(byFacility.data?.data ?? []), ...(byPractitioner.data?.data ?? [])],
     [byFacility.data, byPractitioner.data]);
@@ -89,7 +118,7 @@ export default function EventVolume() {
       </Card>
 
       <div className="mt-6">
-        <div className="flex border-b border-gray-200">
+        <div className="flex items-end border-b border-gray-200">
           {tabs.map((tab) => (
             <button
               key={tab.key}
@@ -103,6 +132,15 @@ export default function EventVolume() {
               {tab.label}
             </button>
           ))}
+          <div className="flex-1" />
+          {activeTab === 'facility' && (
+            <TableSearch label="Search Facility" placeholder="Search facility by name or ID..."
+              value={facilitySearch} onChange={setFacilitySearch} />
+          )}
+          {activeTab === 'practitioner' && (
+            <TableSearch label="Search Practitioner" placeholder="Search practitioner by name or ID..."
+              value={practSearch} onChange={setPractSearch} />
+          )}
         </div>
 
         <div className="mt-4">
@@ -128,6 +166,11 @@ export default function EventVolume() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
+                        {byFacility.data.data.length === 0 && (
+                          <tr><td colSpan={3} className="py-6 text-center text-gray-400">
+                            {facilityQuery ? `No facility matches "${facilityQuery}".` : 'No events in this range.'}
+                          </td></tr>
+                        )}
                         {byFacility.data.data.map((f) => (
                           <tr key={f.facilityId} className="hover:bg-gray-50">
                             <td className="py-2 pr-4">
@@ -168,6 +211,11 @@ export default function EventVolume() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
+                        {byPractitioner.data.data.length === 0 && (
+                          <tr><td colSpan={4} className="py-6 text-center text-gray-400">
+                            {practQuery ? `No practitioner matches "${practQuery}".` : 'No events in this range.'}
+                          </td></tr>
+                        )}
                         {byPractitioner.data.data.map((p) => (
                           <tr key={p.practitionerRef} className="hover:bg-gray-50">
                             <td className="py-2 pr-4 font-medium text-gray-900">{p.practitionerRef.replace(/^Practitioner\//, '')}</td>
