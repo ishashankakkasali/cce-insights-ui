@@ -4,6 +4,8 @@ import { Sidebar } from './components/layout/Sidebar';
 import { CcnSidebar } from './components/layout/CcnSidebar';
 import { LoadingSpinner } from './components/shared/LoadingSpinner';
 import { DateRangeFilter } from './components/shared/DateRangeFilter';
+import { CountyFilter } from './components/shared/CountyFilter';
+import { FacilityFilter } from './components/shared/FacilityFilter';
 import { authEnabled, logout } from './auth/keycloak';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -33,6 +35,8 @@ function ProtectedLayout() {
       {isCcn ? <CcnSidebar /> : <Sidebar />}
       <div className="ml-56 flex-1">
         <header className="sticky top-0 z-20 flex items-center justify-end gap-4 border-b border-gray-200 bg-white px-6 py-2.5">
+          <CountyFilter />
+          <FacilityFilter />
           <DateRangeFilter />
           {authEnabled && (
             <button

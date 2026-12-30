@@ -14,6 +14,7 @@ import { hasSharedName, practitionerId, practitionerLabel, sharedPractitionerNam
 import type { PractitionerRankBy, SortOrder } from '../api/types';
 import { HeaderWithInfo } from '../components/shared/InfoTip';
 import { METRIC_DEFINITIONS, COLUMN_INFO } from '../utils/metricDefinitions';
+import { useResetOnScopeChange } from '../hooks/useResetOnScopeChange';
 
 const RANK_OPTIONS: { value: PractitionerRankBy; label: string }[] = [
   { value: 'complianceRate', label: 'Step Compliance' },
@@ -42,6 +43,8 @@ export default function PractitionerAnalytics() {
   const [order, setOrder] = useState<SortOrder>('desc');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  // A new facility or county is a new list: back to its first page.
+  useResetOnScopeChange(() => setPage(1));
   const PAGE_SIZE = 15;
 
   const ranking = usePractitionerRanking({ rankBy, order, limit: PRACTITIONER_RANKING_LIMIT, protocolDefinitionId: protocolId || undefined });

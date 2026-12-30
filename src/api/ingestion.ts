@@ -3,6 +3,7 @@ import type { IngestionFunnel, RejectionAnalytics, SourceDataQuality, PipelineLo
 
 export function getIngestionFunnel(params?: {
   facilityId?: string;
+  county?: string;
   source?: string;
   startDate?: string;
   endDate?: string;
@@ -13,6 +14,7 @@ export function getIngestionFunnel(params?: {
 
 export function getIngestionRejections(params?: {
   facilityId?: string;
+  county?: string;
   source?: string;
   startDate?: string;
   endDate?: string;
@@ -22,6 +24,7 @@ export function getIngestionRejections(params?: {
 
 export function getSourceQuality(params?: {
   facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
 }): Promise<SourceDataQuality> {
@@ -30,6 +33,7 @@ export function getSourceQuality(params?: {
 
 export function getPipelineLoss(params?: {
   facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
 }): Promise<PipelineLoss> {

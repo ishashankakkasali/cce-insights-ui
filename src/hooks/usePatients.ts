@@ -43,7 +43,7 @@ export function usePatientEvents(patientId: string, params?: { resourceType?: st
 export function usePatientDeviations(patientId: string, params?: { deviationType?: string; skipDateFilter?: boolean }) {
   const filters = useGlobalFilters();
   const { skipDateFilter, ...restParams } = params || {};
-  const effectiveFilters = skipDateFilter ? { facilityId: filters.facilityId } : filters;
+  const effectiveFilters = skipDateFilter ? { facilityId: filters.facilityId, county: filters.county } : filters;
   return useQuery({
     queryKey: ['patients', 'deviations', patientId, { ...restParams, ...effectiveFilters }],
     queryFn: () => getPatientDeviations(patientId, { ...restParams, ...effectiveFilters }),
@@ -51,7 +51,7 @@ export function usePatientDeviations(patientId: string, params?: { deviationType
   });
 }
 
-export function useAtRiskHotspots(params?: { protocolDefinitionId?: string; limit?: number; cursor?: string }) {
+export function useAtRiskHotspots(params?: { protocolDefinitionId?: string; limit?: number; cursor?: string; search?: string }) {
   const filters = useGlobalFilters();
   return useQuery({
     queryKey: ['patients', 'at-risk-hotspots', { ...params, ...filters }],

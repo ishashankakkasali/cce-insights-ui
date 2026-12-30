@@ -60,23 +60,30 @@ export function getPatientDeviations(
 
 export function getAtRiskHotspots(params?: {
   protocolDefinitionId?: string;
+  facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
   limit?: number;
   cursor?: string;
+  search?: string;
 }) {
   return apiGetPaginated<AtRiskHotspot>('/patients/at-risk-hotspots', {
     protocolDefinitionId: params?.protocolDefinitionId,
+    facilityId: params?.facilityId,
+    county: params?.county,
     startDate: params?.startDate,
     endDate: params?.endDate,
     limit: params?.limit?.toString(),
     cursor: params?.cursor,
+    search: params?.search,
   });
 }
 
 export function getRepeatDeviations(params?: {
   minDeviations?: number;
   facilityId?: string;
+  county?: string;
   protocolDefinitionId?: string;
   startDate?: string;
   endDate?: string;
@@ -86,6 +93,7 @@ export function getRepeatDeviations(params?: {
   return apiGetPaginated<RepeatDeviationPatient>('/patients/repeat-deviations', {
     minDeviations: params?.minDeviations?.toString(),
     facilityId: params?.facilityId,
+    county: params?.county,
     protocolDefinitionId: params?.protocolDefinitionId,
     startDate: params?.startDate,
     endDate: params?.endDate,

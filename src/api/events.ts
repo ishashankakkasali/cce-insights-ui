@@ -7,6 +7,7 @@ import type {
 
 export function getEventSummary(params?: {
   facilityId?: string;
+  county?: string;
   source?: string;
   startDate?: string;
   endDate?: string;
@@ -18,6 +19,7 @@ export function getEventTrends(params?: {
   interval?: string;
   resourceType?: string;
   facilityId?: string;
+  county?: string;
   source?: string;
   startDate?: string;
   endDate?: string;
@@ -27,6 +29,7 @@ export function getEventTrends(params?: {
 
 export function getEventsByResourceType(params?: {
   facilityId?: string;
+  county?: string;
   source?: string;
   startDate?: string;
   endDate?: string;
@@ -36,40 +39,51 @@ export function getEventsByResourceType(params?: {
 
 export function getEventsByFacility(params?: {
   resourceType?: string;
+  facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
   limit?: number;
   cursor?: string;
+  search?: string;
 }) {
   return apiGetPaginated<FacilityEventCount>('/events/by-facility', {
     resourceType: params?.resourceType,
+    facilityId: params?.facilityId,
+    county: params?.county,
     startDate: params?.startDate,
     endDate: params?.endDate,
     limit: params?.limit?.toString(),
     cursor: params?.cursor,
+    search: params?.search,
   });
 }
 
 export function getEventsByPractitioner(params?: {
   facilityId?: string;
+  county?: string;
   resourceType?: string;
   startDate?: string;
   endDate?: string;
   limit?: number;
   cursor?: string;
+  search?: string;
 }) {
   return apiGetPaginated<PractitionerEventCount>('/events/by-practitioner', {
     facilityId: params?.facilityId,
+    county: params?.county,
     resourceType: params?.resourceType,
     startDate: params?.startDate,
     endDate: params?.endDate,
     limit: params?.limit?.toString(),
     cursor: params?.cursor,
+    search: params?.search,
   });
 }
 
 export function getEventsBySource(params?: {
   facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
 }): Promise<SourceSystemCount[]> {
@@ -81,6 +95,7 @@ export function compareSourceSystems(params: {
   sourceB: string;
   windowSeconds?: number;
   facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
   sampleLimit?: number;
@@ -90,6 +105,7 @@ export function compareSourceSystems(params: {
     sourceB: params.sourceB,
     windowSeconds: params.windowSeconds?.toString(),
     facilityId: params.facilityId,
+    county: params.county,
     startDate: params.startDate,
     endDate: params.endDate,
     sampleLimit: params.sampleLimit?.toString(),
@@ -99,6 +115,7 @@ export function compareSourceSystems(params: {
 export function getProcessingQuality(params?: {
   source?: string;
   facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
 }): Promise<ProcessingQuality> {
