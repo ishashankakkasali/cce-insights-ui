@@ -137,7 +137,8 @@ export interface PaginatedResponse<T> {
 export interface GlobalFilters {
   startDate?: string;     // ISO 8601
   endDate?: string;       // ISO 8601
-  facilityId?: string;
+  facilityId?: string;    // header Facility filter: one facility ID; wins over county
+  county?: string;        // header County filter: every facility of that county
 }
 
 // ─── Compliance Summaries ────────────────────────────────────
@@ -924,35 +925,45 @@ export function getEventsByResourceType(params?: {
 
 export function getEventsByFacility(params?: {
   resourceType?: string;
+  facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
   limit?: number;
   cursor?: string;
+  search?: string;
 }) {
   return apiGetPaginated<FacilityEventCount>('/events/by-facility', {
     resourceType: params?.resourceType,
+    facilityId: params?.facilityId,
+    county: params?.county,
     startDate: params?.startDate,
     endDate: params?.endDate,
     limit: params?.limit?.toString(),
     cursor: params?.cursor,
+    search: params?.search,
   });
 }
 
 export function getEventsByPractitioner(params?: {
   facilityId?: string;
+  county?: string;
   resourceType?: string;
   startDate?: string;
   endDate?: string;
   limit?: number;
   cursor?: string;
+  search?: string;
 }) {
   return apiGetPaginated<PractitionerEventCount>('/events/by-practitioner', {
     facilityId: params?.facilityId,
+    county: params?.county,
     resourceType: params?.resourceType,
     startDate: params?.startDate,
     endDate: params?.endDate,
     limit: params?.limit?.toString(),
     cursor: params?.cursor,
+    search: params?.search,
   });
 }
 
@@ -1375,9 +1386,14 @@ export function useGlobalFilters(): GlobalFilters {
     startDate: toStartOfDayISO(ctx.startDate),
     endDate: toEndOfDayISO(ctx.endDate),
     facilityId: ctx.facilityId,
-  }), [ctx.startDate, ctx.endDate, ctx.facilityId]);
+    county: ctx.county,
+  }), [ctx.startDate, ctx.endDate, ctx.facilityId, ctx.county]);
 }
 ```
+
+> **Facility and county.** Every API function that sends `facilityId` also sends `county`; the hooks spread the global
+> filters into each call, so both reach every page's queries and query keys. `/lookups/counties` (`getCounties`,
+> `useCounties`) feeds the County filter, and `/lookups/facilities` gives each facility's `county`.
 
 > **Note:** The hook converts YYYY-MM-DD date strings from the FilterContext to ISO 8601 OffsetDateTime
 > format (`2026-03-01T00:00:00Z` / `2026-03-31T23:59:59Z`) required by the Insights Service.

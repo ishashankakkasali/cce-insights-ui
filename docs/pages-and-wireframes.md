@@ -4,9 +4,20 @@
 > Each page maps to one or more Insights Service API endpoints. Compliance categories are binary: **Compliant** (`on_track`) and **Non-Compliant** (`non_compliant`).
 > Default date range: **90 days** (`VITE_DEFAULT_DATE_RANGE_DAYS`).
 >
-> **Facility names that repeat.** Wherever a facility is named (tables, lists, the patient timeline, the Compliance facility
-> dropdown), its ID is added only when another facility has the same name (case and spaces ignored): beneath the name in
-> tables and lists, in brackets in dropdowns and inline text, and after the county in the Facility Ranking and
+> **Global County and Facility filters.** The sticky header holds **County**, **Facility** and the date range, and every
+> page follows them; the pages have no facility dropdowns of their own. Both are searchable lists. County
+> (`CountyFilter.tsx`, from `/lookups/counties`; hidden when no facility has a county) keeps the facilities of that county;
+> its **No county** option (sent as `county=__none__`) keeps the facilities without one, and is offered when any has none. Facility
+> (`FacilityFilter.tsx`, from `/lookups/facilities`) is a searchable list (name or ID) of the facilities that have sent
+> events, narrowed to the chosen county; it scopes to one facility ID. Changing the county clears the facility. Both live in
+> `FilterContext` and the URL (`?county=…&facilityId=…`), and `useGlobalFilters()` hands them to every API call, which sends
+> them as `county` and `facilityId` (the service's `api-reference.md`, "The global Facility and County filters"). The
+> Facility Ranking and Non-Compliant Hotspots keep each facility's overall rank under a filter. Paged tables go back to their
+> first page when either filter changes (`useResetOnScopeChange`).
+>
+> **Facility names that repeat.** Wherever a facility is named (tables, lists, the patient timeline, the header's Facility
+> filter), its ID is added only when another facility has the same name (case and spaces ignored): beneath the name in
+> tables, lists and the Facility filter's list, in brackets in dropdowns, the Facility filter's button and inline text, and after the county in the Facility Ranking and
 > Non-Compliant Hotspots (`Embu County · <ID>`; the hotspots API gives the county as `districtName`). A unique name is shown alone. Duplicates are found across the facility lookup and the rows on the
 > page (`useIsDuplicateFacilityName`, `FacilityName`).
 >
@@ -124,14 +135,11 @@ shows Tracked Patients and Events, with an "i" on each.
 | `GET /v1/insights/protocols/{id}/compliance-summary` | Protocol-level compliance metrics |
 | `GET /v1/insights/facilities/{id}/compliance-summary` | Facility-level compliance metrics |
 | `GET /v1/insights/protocols/{id}/patients` | Patient list by compliance status |
-| `GET /v1/insights/lookups/facilities` | Facility dropdown options |
 
-The facility summary counts every patient with an event from the chosen facility ID, so it matches the facility's row
-in the Facility Ranking (see the service's `api-reference.md`, "Which facility a patient counts under"). A patient with
-no steps yet shows Steps `0/0`.
-
-The **Facility** dropdown lists each facility by name, sorted by name. Names come from the facility
-table, then the facility's events, then the ID (see the service's `api-reference.md`, "Facility names").
+The page has no facility dropdown: it follows the header's County and Facility filters. With a facility chosen, the
+summary counts every patient with an event from that facility ID, so it matches the facility's row in the Facility Ranking
+(see the service's `api-reference.md`, "Which facility a patient counts under"); with a county, the patients seen at any
+of its facilities, each once. A patient with no steps yet shows Steps `0/0`.
 
 ### Wireframe
 
@@ -364,6 +372,9 @@ per group, in protocol order:
 
 **Route:** `/compliance/patients/:patientId`  
 **Purpose:** Individual patient compliance timeline, protocol tracking, events, and deviations.
+
+**Global filters:** the County and Facility filters do not apply here, and the dates only narrow the compliance timeline.
+The page shows the patient's full record, and says so under the title; the filters choose which patients the lists show (as on demo-rw-v2).
 
 ### APIs Used
 
@@ -658,6 +669,14 @@ The By Facility and By Practitioner tables are paged by the API, 20 rows a page 
 `events/by-facility` the limit is what turns paging on). Both have First, Previous and Next: the page
 keeps the cursor of each page visited (`useCursorPaging`), so Previous returns to the page before.
 
+Each of the two tables has a search box at the right end of the tab bar, shown while its tab is open
+(**Search Facility**: name or ID; **Search Practitioner**: display name or ID). The search is sent as `search` once typing pauses, and the
+service narrows the whole list before paging it, so a match on any page is found; a new search
+starts again from the first page. With no match the table says so.
+
+**Volume Trends hover card** shows the period and its total, then only the resource types the period
+had, largest first, in two columns. It stays inside the chart, so it no longer covers the cards below.
+
 ---
 
 ## 8. Source Comparison
@@ -730,10 +749,9 @@ gets its own row and both count the patients they share.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Sidebar │  Facility Analytics               [📅 180 days ▼]                 │
 │         │                                                                    │
-│         │  [Step Compliance •] [Deviation Count] [Facility Name]             │
-│         │  Protocol: [All Protocols ▼]                                      │
+│         │  Protocol: [All Protocols ▼]          Search Facility: [______]   │
 │         │                                                                    │
-│         │  ┌─ Facility Ranking Table ──────────────────────────────────────┐ │
+│         │  ┌─ Facility Ranking ─ [Step Compliance •][Deviations][Name] [Best First][Worst First] ┐ │
 │         │  │ Rank │ Facility │ Tracked Pts │ Step Compl.│ Deviations│Status│ │
 │         │  │  1   │ 0015     │ 89          │ 🟢 82%     │ 5         │Active│ │
 │         │  │  2   │ 0002     │ 156         │ 🟡 74%     │ 12        │Active│ │
@@ -751,12 +769,19 @@ gets its own row and both count the patients they share.
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+**Controls:** each control sits where its effect is.
+- The page bar's **Protocol** and **Search Facility** apply to both cards. The hotspots then count only that
+  protocol's enrolments (`protocolDefinitionId`), and the search finds a facility in either list. Changing
+  either takes both tables back to their first page. A card with no match says *No facility matches "x".*
+- The sort (rank by, and its order) is the ranking's own, in the Facility Ranking card's header. Hotspots
+  are always the most non-compliant first.
+
 **Paging:** the service pages both tables, each page one request: the Facility Ranking 15 a page
 and the Non-Compliant Hotspots 10 a page (`limit`, and `cursor` = the page's offset), with
 "Page X of Y (N results)" from `pagination.total`. They used to load every facility (the ranking up to
 1000) and page them in the browser.
 
-- The ranking's search box matches a facility's name or ID, ignoring case. It is sent as `search` once
+- The search box matches a facility's name or ID, ignoring case, in both tables. It is sent as `search` once
   typing pauses (300 ms) and runs in the service, so it covers every facility. A facility keeps the
   rank it has in the whole ranking.
 - Ties in the ranking go by facility ID, so pages never overlap or skip a facility.
@@ -802,7 +827,7 @@ and step compliance and is listed after the scored ones.
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Sidebar │  Practitioner Analytics           [📅 180 days ▼]                 │
 │         │                                                                    │
-│         │  Protocol: [All Protocols ▼]  Facility: [All ▼]                  │
+│         │  Protocol: [All Protocols ▼]                                       │
 │         │                                                                    │
 │         │  ┌─ Practitioner Table ──────────────────────────────────────────┐ │
 │         │  │ Practitioner    │ Facility │ Patients │ Step Compl.│ Steps   │ │
@@ -972,11 +997,28 @@ Unified badge component (`StatusBadge.tsx`) for compliance categories, step stat
 
 ### DateRangeFilter
 
-Global date range filter (`DateRangeFilter.tsx`). Two date inputs (From/To) in the sticky header. Updates `FilterContext`.
+Global date range filter (`DateRangeFilter.tsx`). Two date inputs (From/To) in the sticky header. Updates `FilterContext`
+only when both dates are set and From is on or before To. While a date is cleared or the two are out of order, the pages keep
+the last full range and a red message under the dates says what is missing, e.g. *"Choose a From date. Showing 30 Sep 2026 –
+29 Dec 2026 until then."* A link that carries a cleared or broken date (`?startDate=`) opens with the default range.
+
+### CountyFilter
+
+Global county selector (`CountyFilter.tsx`) in the sticky header, before Facility. Like the Facility filter, a button that
+opens a list with a search box (`SearchableSelect.tsx`); the counties come from `useCounties()` (`/lookups/counties`),
+after "All counties". Hidden when there are none. Changing it clears the facility. Updates `FilterContext`.
+
+The filter's name comes from `VITE_AREA_FILTER_LABEL` (`src/utils/areaFilter.ts`): `County` on demo-tiberbu,
+`District` would suit Rwanda, and every text follows it (All districts, No district, All facilities with no
+district, the Exports summary, the patient page note). Empty, as on demo-dev and demo-cathlab: there is no area
+filter, the header shows Facility and the dates only, and a `?county=` in a link is ignored.
 
 ### FacilityFilter
 
-Global facility selector (`FacilityFilter.tsx`). Dropdown powered by `useFacilityLookup()` from lookups API. Updates `FilterContext`.
+Global facility selector (`FacilityFilter.tsx`, built on `SearchableSelect.tsx`) in the sticky header. A button showing the chosen facility ("All facilities"
+when none; `Name (ID)` when the name is shared) opens a list with a search box that matches name or ID. The list comes from
+`useFacilityLookup()`, narrowed to the chosen county, and shows the ID beneath a shared name. Escape or a click outside
+closes it. Updates `FilterContext`.
 
 ### CursorPagination
 

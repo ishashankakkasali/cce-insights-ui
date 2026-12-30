@@ -102,6 +102,7 @@ The dashboard should load metrics from the Insights Service. If you see "Cannot 
 | `VITE_POLLING_INTERVAL` | `60000` | Auto-refresh interval in milliseconds. `0` to disable. |
 | `VITE_DEFAULT_DATE_RANGE_DAYS` | `90` | Default date range for dashboard (days back from today). |
 | `VITE_TIMEZONE` | `UTC` | IANA display timezone (e.g. `Africa/Kigali`). API timestamps are shown in this zone, and the selected date range is converted from it to UTC before being sent (the insights-service is UTC only). Read at runtime in Docker. Invalid names fall back to UTC |
+| `VITE_AREA_FILTER_LABEL` | `County` on demo-tiberbu, empty elsewhere (Dockerfile default) | Name of the global area filter shown before Facility: `County` in Kenya, `District` in Rwanda. Its options and messages follow it (All districts, No district...). Empty: no area filter, the header shows Facility and the dates only, and a `?county=` in a link is ignored. Read at runtime in Docker |
 
 ---
 
@@ -177,12 +178,12 @@ cce-insights-ui/
 │   ├── components/
 │   │   ├── layout/             # Sidebar
 │   │   ├── shared/             # Card, MetricCard, StatusBadge, PageHeader, ErrorAlert,
-│   │   │                       # DateRangeFilter, FacilityFilter, CursorPagination,
+│   │   │                       # DateRangeFilter, CountyFilter, FacilityFilter, CursorPagination,
 │   │   │                       # EmptyState, LoadingSpinner
 │   │   └── charts/             # 10 Recharts wrapper components
 │   ├── pages/                  # 11 page components (lazy-loaded)
 │   ├── hooks/                  # 10 TanStack Query hooks
-│   ├── context/                # FilterContext (global date range + facility)
+│   ├── context/                # FilterContext (global date range, county + facility)
 │   ├── utils/                  # dates (timezone-aware), colors, formatters, compliance, pagination, errors
 │   ├── config.ts               # Constants + APP_TIMEZONE (VITE_TIMEZONE)
 │   ├── env.ts                  # getEnv: runtime window._env_ → build-time VITE_* → fallback

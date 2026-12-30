@@ -19,7 +19,7 @@ export function useDashboardOverview() {
 export function useDashboardComplianceSummary() {
   const filters = useGlobalFilters();
   return useQuery({
-    queryKey: ['dashboard', 'compliance-summary', filters.startDate, filters.endDate],
+    queryKey: ['dashboard', 'compliance-summary', filters],
     queryFn: () => getDashboardComplianceSummary(filters),
     refetchInterval: POLLING_INTERVAL,
   });
@@ -28,7 +28,7 @@ export function useDashboardComplianceSummary() {
 export function useDashboardHandoffs() {
   const filters = useGlobalFilters();
   return useQuery({
-    queryKey: ['dashboard', 'handoffs', filters.startDate, filters.endDate],
+    queryKey: ['dashboard', 'handoffs', filters],
     queryFn: () => getDashboardHandoffs(filters),
     refetchInterval: HANDOFF_POLLING_INTERVAL,
   });

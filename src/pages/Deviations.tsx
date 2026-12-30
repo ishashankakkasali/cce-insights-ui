@@ -21,6 +21,7 @@ import { INTERVAL_OPTIONS } from '../config';
 import { groupPathLabel, selectionFor, selectionToParam } from '../utils/groupCycles';
 import { HeaderWithInfo } from '../components/shared/InfoTip';
 import { COLUMN_INFO } from '../utils/metricDefinitions';
+import { useResetOnScopeChange } from '../hooks/useResetOnScopeChange';
 
 // Most Deviated Steps, paged in the browser
 const STEPS_PAGE_SIZE = 10;
@@ -34,6 +35,8 @@ export default function Deviations() {
   const [searchInput, setSearchInput] = useState('');
   const PAGE_SIZE = 20;
   const [stepPage, setStepPage] = useState(1);
+  // A new facility or county is a new list: back to its first page.
+  useResetOnScopeChange(() => { setPage(1); setStepPage(1); });
   const filters = useGlobalFilters();
 
   const intel = useIntelligenceSummary();

@@ -6,8 +6,8 @@ import { LoadingSpinner } from '../components/shared/LoadingSpinner';
 import { ErrorAlert } from '../components/shared/ErrorAlert';
 import { useProtocolComplianceSummary } from '../hooks/useComplianceSummary';
 import { useStepAnalytics, useActionOrder } from '../hooks/useProtocols';
-import { useProtocols, useFacilityLookup } from '../hooks/useLookups';
-import { useIsDuplicateFacilityName, facilityLabel } from '../hooks/useFacilityNames';
+import { useProtocols } from '../hooks/useLookups';
+import { useGlobalFilters } from '../hooks/useGlobalFilters';
 import { formatNumber, formatRate } from '../utils/formatters';
 import { buildWorkflowTree, countDescendants, isInAGroup, type WorkflowNode } from '../utils/serviceWorkflow';
 import type { ActionOrderEntry, StepAnalytics } from '../api/types';
@@ -171,11 +171,15 @@ function SubActionList({
 
 export default function ComplianceOverview() {
   const [protocolId, setProtocolId] = useState('');
-  const [facilityId, setFacilityId] = useState('');
+  // The facility (or county) comes from the global filters in the header.
+  const { facilityId, county } = useGlobalFilters();
+  const trackedPatientsInfo = facilityId
+    ? METRIC_DEFINITIONS.facilityTrackedPatients
+    : county
+      ? 'Patients enrolled in the period whose events carried the ID of a facility in this county. A patient seen under two facility IDs counts once.'
+      : 'Patients enrolled in the period and tracked under this protocol.';
 
   const protocols = useProtocols();
-  const facilities = useFacilityLookup();
-  const isDuplicateName = useIsDuplicateFacilityName();
 
   // Only default to the first protocol once, when the list first loads - not every time
   // protocolId goes back to '' (empty), which also happens when the user deliberately picks
@@ -189,8 +193,8 @@ export default function ComplianceOverview() {
     }
   }, [protocols.data, protocolId]);
 
-  const summary = useProtocolComplianceSummary(protocolId, facilityId || undefined);
-  const stepAnalytics = useStepAnalytics(protocolId, facilityId || undefined);
+  const summary = useProtocolComplianceSummary(protocolId);
+  const stepAnalytics = useStepAnalytics(protocolId);
   const actionOrder = useActionOrder(protocolId);
 
   const data = summary.data;
@@ -216,19 +220,6 @@ export default function ComplianceOverview() {
               ))}
             </select>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-500">Facility</label>
-            <select
-              value={facilityId}
-              onChange={(e) => setFacilityId(e.target.value)}
-              className="w-64 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-            >
-              <option value="">All Facilities</option>
-              {facilities.data?.map((f) => (
-                <option key={f.id} value={f.id}>{facilityLabel(f.id, f.name, isDuplicateName(f.name))}</option>
-              ))}
-            </select>
-          </div>
         </div>
 
         {summary.isLoading && <LoadingSpinner />}
@@ -237,7 +228,7 @@ export default function ComplianceOverview() {
         {data && (
           <>
             <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <MetricCard title="Tracked Patients" value={formatNumber(data.totalEnrollments)} description={facilityId ? METRIC_DEFINITIONS.facilityTrackedPatients : 'Patients enrolled in the period and tracked under this protocol.'} />
+              <MetricCard title="Tracked Patients" value={formatNumber(data.totalEnrollments)} description={trackedPatientsInfo} />
               <MetricCard title="Compliant Patients" value={formatNumber(data.compliantPatients)} denomination={formatNumber(data.totalEnrollments)} description="Patients with no deviations (overdue, missed, or order violations) under this protocol." />
               <MetricCard title="Non-Compliant Patients" value={formatNumber(data.totalEnrollments - data.compliantPatients)} denomination={formatNumber(data.totalEnrollments)} description="Patients with at least one deviation (overdue, missed, or order violation) under this protocol." />
               <MetricCard title="Patient Compliance" value={formatRate(data.complianceRate)} description={METRIC_DEFINITIONS.patientCompliance} />

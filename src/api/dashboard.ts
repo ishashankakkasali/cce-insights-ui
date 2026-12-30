@@ -49,6 +49,7 @@ export interface DashboardComplianceSummary {
 
 export function getDashboardOverview(params?: {
   facilityId?: string;
+  county?: string;
   startDate?: string;
   endDate?: string;
 }): Promise<DashboardOverview> {
@@ -58,10 +59,14 @@ export function getDashboardOverview(params?: {
 export function getDashboardComplianceSummary(params?: {
   startDate?: string;
   endDate?: string;
+  facilityId?: string;
+  county?: string;
 }): Promise<DashboardComplianceSummary> {
   return apiGet('/dashboard/compliance-summary', {
     startDate: params?.startDate,
     endDate: params?.endDate,
+    facilityId: params?.facilityId,
+    county: params?.county,
   });
 }
 
@@ -87,9 +92,13 @@ export interface HandoffMetric {
   medianMinutes: number | null;
 }
 
-export function getDashboardHandoffs(params?: { startDate?: string; endDate?: string }): Promise<HandoffMetric[]> {
+export function getDashboardHandoffs(params?: {
+  startDate?: string; endDate?: string; facilityId?: string; county?: string;
+}): Promise<HandoffMetric[]> {
   return apiGet('/dashboard/handoffs', {
     startDate: params?.startDate,
     endDate: params?.endDate,
+    facilityId: params?.facilityId,
+    county: params?.county,
   });
 }

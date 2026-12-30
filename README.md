@@ -92,6 +92,7 @@ npm run dev          # http://localhost:3001
 | `VITE_POLLING_INTERVAL` | `60000` | Auto-refresh interval (ms) |
 | `VITE_DEFAULT_DATE_RANGE_DAYS` | `90` | Default dashboard date range |
 | `VITE_TIMEZONE` | `UTC` | IANA display timezone (e.g. `Africa/Kigali`) |
+| `VITE_AREA_FILTER_LABEL` | `County` on demo-tiberbu, empty elsewhere | Name of the global area filter before Facility (`County`, `District`...). Empty: no area filter, pages filter by Facility only |
 
 In Docker every variable except `VITE_AUTH_TOKEN` can be overridden at container start, without a rebuild — see the [Deployment Guide](docs/deployment-guide.md#environment-variables).
 

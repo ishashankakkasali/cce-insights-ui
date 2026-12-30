@@ -9,6 +9,11 @@ export function getFacilities() {
   return apiGet<FacilityLookup[]>('/lookups/facilities');
 }
 
+/** The global County filter's choices: the counties of the facility table, A to Z. */
+export function getCounties() {
+  return apiGet<string[]>('/lookups/counties');
+}
+
 export function getPractitioners() {
   return apiGet<string[]>('/lookups/practitioners');
 }

@@ -24,11 +24,12 @@ export function useFacilityComplianceSummary(facilityId: string) {
 
 export function useProtocolPatients(
   protocolDefinitionId: string,
-  params?: { status?: string; facilityId?: string; limit?: number; cursor?: string; patientId?: string },
+  params?: { status?: string; facilityId?: string; county?: string; limit?: number; cursor?: string; patientId?: string },
 ) {
-  // Enrolment cohort of the global date range, matching the protocol compliance summary.
-  const { startDate, endDate } = useGlobalFilters();
-  const effectiveParams = { ...params, startDate, endDate };
+  // Enrolment cohort of the global date range and facility or county, matching the protocol
+  // compliance summary.
+  const { startDate, endDate, facilityId, county } = useGlobalFilters();
+  const effectiveParams = { facilityId, county, ...params, startDate, endDate };
   return useQuery({
     queryKey: ['compliance', 'patients', protocolDefinitionId, effectiveParams],
     queryFn: () => getProtocolPatients(protocolDefinitionId, effectiveParams),

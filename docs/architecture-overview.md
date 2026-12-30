@@ -132,7 +132,7 @@ flowchart TD
     subgraph "Components"
         direction LR
         L[Layout<br/>Sidebar]
-        C[Shared<br/>Card, MetricCard, StatusBadge,<br/>PageHeader, ErrorAlert,<br/>DateRangeFilter, FacilityFilter,<br/>CursorPagination, EmptyState,<br/>LoadingSpinner]
+        C[Shared<br/>Card, MetricCard, StatusBadge,<br/>PageHeader, ErrorAlert,<br/>DateRangeFilter, CountyFilter,<br/>FacilityFilter, CursorPagination, EmptyState,<br/>LoadingSpinner]
         CH[Charts<br/>10 chart components:<br/>trends, funnels, heatmaps]
     end
 
@@ -169,7 +169,7 @@ flowchart TD
 | **Hooks** | TanStack Query wrappers; return `{ data, isLoading, error }` | One hook per API endpoint group; receive global filters from context |
 | **API** | Typed `fetch` wrappers; URL construction, error parsing, envelope unwrapping (14 modules incl. lookups) | No React dependencies; pure TypeScript |
 | **Auth** | `auth/keycloak.ts`: Keycloak OIDC login (PKCE) before render, background token refresh; `client.ts` adds the Bearer token | Enabled when `VITE_AUTH_ENABLED=true`; no Keycloak call in demo mode |
-| **Context** | Global filter state (date range, facility) shared across pages | Persisted in URL search params for shareability |
+| **Context** | Global filter state (date range, county, facility) shared across pages | Persisted in URL search params for shareability |
 | **Utils** | Pure functions for formatting, computation, color mapping | No side effects |
 
 ---
@@ -180,7 +180,7 @@ flowchart TD
 App (QueryClientProvider + FilterProvider)
 ├── AppLayout
 │   ├── Sidebar (nav groups: Overview, Compliance, Events, Operations)
-│   ├── Header (global date range picker, facility selector)
+│   ├── Header (global county selector, searchable facility selector, date range picker)
 │   └── <Outlet/> (page content)
 │
 ├── / → DashboardPage
@@ -276,7 +276,7 @@ sequenceDiagram
     participant API as api/protocols.ts
     participant IS as Insights Service
 
-    Page->>CTX: Read global filters (startDate, endDate, facilityId)
+    Page->>CTX: Read global filters (startDate, endDate, facilityId, county)
     Page->>Hook: useStepAnalytics(protocolId, filters)
     Hook->>QC: useQuery({ queryKey: [..., filters], queryFn })
 
