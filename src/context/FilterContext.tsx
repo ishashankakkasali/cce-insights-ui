@@ -27,15 +27,21 @@ export const FilterContext = createContext<FilterContextValue>({
   setDistrict: () => {},
 });
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The link's dates when both are days and in order; otherwise null. */
+function validLinkRange(start: string | null, end: string | null) {
+  if (!start || !end || !DAY.test(start) || !DAY.test(end) || start > end) return null;
+  return { startDate: start, endDate: end };
+}
+
 export function FilterProvider({ children }: { children: ReactNode }) {
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [startDate, setStartDate] = useState(
-    searchParams.get('startDate') || defaults.startDate,
-  );
-  const [endDate, setEndDate] = useState(
-    searchParams.get('endDate') || defaults.endDate,
-  );
+  // A link may carry a cleared or broken date (?startDate=): then the default range is used.
+  const linkRange = validLinkRange(searchParams.get('startDate'), searchParams.get('endDate'));
+  const [startDate, setStartDate] = useState(linkRange?.startDate ?? defaults.startDate);
+  const [endDate, setEndDate] = useState(linkRange?.endDate ?? defaults.endDate);
   const [facilityId, setFacilityIdState] = useState<string | undefined>(
     searchParams.get('facilityId') || undefined,
   );

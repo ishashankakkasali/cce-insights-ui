@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { DistrictFilter } from './DistrictFilter';
 import { FilterContext, type FilterContextValue } from '../../context/FilterContext';
 
@@ -28,23 +28,35 @@ function renderWithContext(overrides: Partial<FilterContextValue> = {}) {
   return { setDistrict };
 }
 
+const open = () => fireEvent.click(screen.getByLabelText('District'));
+const list = () => within(screen.getByRole('listbox', { name: 'District' }));
+
 describe('DistrictFilter', () => {
-  it('renders All Districts plus every district option', () => {
+  it('lists All Districts plus every district', () => {
     renderWithContext();
-    expect(screen.getByRole('option', { name: 'All Districts' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Gasabo' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Kicukiro' })).toBeInTheDocument();
+    open();
+    expect(list().getAllByRole('button').map((b) => b.textContent)).toEqual(['All Districts', 'Gasabo', 'Kicukiro']);
   });
 
   it('selecting a district calls setDistrict with that value', () => {
     const { setDistrict } = renderWithContext();
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Gasabo' } });
+    open();
+    fireEvent.click(list().getByText('Gasabo'));
     expect(setDistrict).toHaveBeenCalledWith('Gasabo');
   });
 
   it('selecting "All Districts" clears the filter (undefined)', () => {
     const { setDistrict } = renderWithContext({ district: 'Gasabo' });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: '' } });
+    expect(screen.getByLabelText('District')).toHaveTextContent('Gasabo');
+    open();
+    fireEvent.click(list().getByText('All Districts'));
     expect(setDistrict).toHaveBeenCalledWith(undefined);
+  });
+
+  it('is searchable', () => {
+    renderWithContext();
+    open();
+    fireEvent.change(screen.getByLabelText('Search district'), { target: { value: 'kicu' } });
+    expect(list().getAllByRole('button').map((b) => b.textContent)).toEqual(['Kicukiro']);
   });
 });

@@ -728,7 +728,10 @@ three tiles (Matched Rate, Duplicates, Pipeline Loss) are not clickable. Both sc
 | Tab | Content | API |
 |-----|---------|-----|
 | By Resource Type | `ResourceTypeBarChart` (bar chart) | `events/by-resource-type` |
-| By Facility | Table (Facility / Total Events / Resource Types). API rows are **merged with the full facility reference list** so facilities with 0 events still appear; FOSA IDs resolve to names (duplicates disambiguated). Sorted by total events, **client-side paginated 10/page**. The zero-fill merge is scoped by both the global District *and* Facility filter as of RI-56 (a prior bug only checked district, so selecting a specific facility still merged in every other facility in that district with a synthetic 0-event row). | `events/by-facility` + `facilities/reference` |
+| By Facility | Table (Facility / Total Events / Resource Types). API rows are **merged with the full facility reference list** so facilities with 0 events still appear; FOSA IDs resolve to names (duplicates disambiguated). Sorted by total events, **client-side paginated 10/page**. A **search** box at the right end of the tab bar (KE-47) keeps the facilities whose name or ID contains it, over the whole list, and goes back to page 1; with no match the table says so. The zero-fill merge is scoped by both the global District *and* Facility filter as of RI-56 (a prior bug only checked district, so selecting a specific facility still merged in every other facility in that district with a synthetic 0-event row). | `events/by-facility` + `facilities/reference` |
+
+The **Volume Trends** hover card (KE-47) shows the period and its total, then only the resource types the period had,
+largest first, in two columns, inside the chart, so it no longer covers the cards below.
 
 Below the tabs, a separate **Zero-Match Events Info** table lists events that received no protocol
 match (resource type, code, category, facility, count, percentage), server-side scoped by the
@@ -1030,6 +1033,11 @@ Unified badge component (`StatusBadge.tsx`) for compliance categories, step stat
 
 Global date range filter (`DateRangeFilter.tsx`). Two date inputs (From/To) in the sticky header. Updates `FilterContext`. Default span is 90 days (`VITE_DEFAULT_DATE_RANGE_DAYS`).
 
+It updates `FilterContext` only when both dates are set and From is on or before To (KE-47). While a date is cleared or
+the two are out of order, the pages keep the last full range and a red message under the dates says what is missing, e.g.
+*"Choose a From date. Showing 30 Sep 2026 – 29 Dec 2026 until then."* A link carrying a cleared or broken date
+(`?startDate=`) opens with the default range. Before this, a cleared date was sent as `T00:00:00Z` and the API rejected it.
+
 ### FacilityFilter / ProtocolFilter
 
 As of **RI-56**, `FacilityFilter.tsx` is a **global header** dropdown (mirrors `DistrictFilter.tsx`
@@ -1037,6 +1045,10 @@ As of **RI-56**, `FacilityFilter.tsx` is a **global header** dropdown (mirrors `
 `FilterContext`, constrains its options to the selected district, auto-resets to "All Facilities"
 if the district changes and the current selection falls out of scope, and disambiguates same-name
 facilities with `(facilityId)`. It replaced every previous per-page local facility dropdown.
+
+As of **KE-47**, the District and Facility filters are searchable (`SearchableSelect.tsx`): a button opens the list
+with a search box; Facility matches a name or an ID, and a shared name shows its ID beneath it in the list and in
+brackets on the button. Escape or a click outside closes it.
 
 `ProtocolFilter.tsx` remains a **per-page** dropdown (not in the global header) — used on
 Deviations, Intelligence, and Practitioner Analytics.
