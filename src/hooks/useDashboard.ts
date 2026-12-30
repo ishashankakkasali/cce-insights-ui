@@ -17,7 +17,7 @@ export function useDashboardOverview() {
 export function useDashboardComplianceSummary() {
   const filters = useGlobalFilters();
   return useQuery({
-    queryKey: ['dashboard', 'compliance-summary', filters.startDate, filters.endDate],
+    queryKey: ['dashboard', 'compliance-summary', filters],
     queryFn: () => getDashboardComplianceSummary(filters),
     refetchInterval: POLLING_INTERVAL,
   });

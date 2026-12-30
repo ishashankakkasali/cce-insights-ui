@@ -35,13 +35,13 @@ export default function PatientList() {
     }
   }, [protocols.data, protocolId]);
 
-  // A new date range is a new result set: restart paging from the first page.
-  const { startDate, endDate } = useGlobalFilters();
+  // A new date range, facility or county is a new result set: restart paging from the first page.
+  const { startDate, endDate, facilityId, county } = useGlobalFilters();
   useEffect(() => {
     setCursor(undefined);
     setCursorHistory([]);
     setPage(1);
-  }, [startDate, endDate]);
+  }, [startDate, endDate, facilityId, county]);
 
   const patients = useProtocolPatients(protocolId, {
     status: statusFilter || undefined,

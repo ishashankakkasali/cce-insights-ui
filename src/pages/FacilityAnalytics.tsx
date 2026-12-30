@@ -15,10 +15,13 @@ import { NAME_ORDER_OPTIONS, RANK_BY_OPTIONS, SORT_ORDER_OPTIONS } from '../conf
 import type { RankBy, SortOrder } from '../api/types';
 import { HeaderWithInfo } from '../components/shared/InfoTip';
 import { METRIC_DEFINITIONS, COLUMN_INFO } from '../utils/metricDefinitions';
+import { useResetOnScopeChange } from '../hooks/useResetOnScopeChange';
 
 // Both tables are paged by the service: each page is one call, the cursor being the offset of its
-// first row, and the response gives the total. The ranking's search runs there too, so it covers
-// every facility however many there are, and a facility keeps its rank in the results.
+// first row, and the response gives the total. The page's Protocol and Search apply to both tables;
+// the search runs in the service, so it covers every facility however many there are, and a facility
+// keeps its rank in the results. Sorting is the ranking's own, in its card; hotspots are always the
+// most non-compliant first.
 const FACILITY_RANKING_PAGE_SIZE = 15;
 const HOTSPOTS_PAGE_SIZE = 10;
 
@@ -48,7 +51,11 @@ export default function FacilityAnalytics() {
   const showId = (row: { nameShared?: boolean; facilityName?: string | null }) =>
     row.nameShared ?? isDuplicateName(row.facilityName);
   const [hotspotPage, setHotspotPage] = useState(1);
+  // A new facility or county is a new list: back to its first page.
+  useResetOnScopeChange(() => { setPage(1); setHotspotPage(1); });
   const hotspots = useAtRiskHotspots({
+    protocolDefinitionId: protocolId || undefined,
+    search: searchQuery || undefined,
     limit: HOTSPOTS_PAGE_SIZE,
     cursor: hotspotPage > 1 ? String((hotspotPage - 1) * HOTSPOTS_PAGE_SIZE) : undefined,
   });
@@ -99,55 +106,59 @@ export default function FacilityAnalytics() {
       <div className="mb-4 flex flex-wrap items-end gap-4">
         <div>
           <label className="mb-1 block text-xs font-medium text-gray-500">Protocol</label>
-          <ProtocolFilter value={protocolId} onChange={(v) => { setProtocolId(v); setPage(1); }} />
-        </div>
-        <div className="flex gap-2 items-end">
-          {RANK_BY_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => {
-                // Moving to or from name order starts it the natural way: A to Z, or best first
-                if ((opt.value === 'facilityName') !== (rankBy === 'facilityName')) {
-                  setOrder(opt.value === 'facilityName' ? 'asc' : 'desc');
-                }
-                setRankBy(opt.value as RankBy);
-                setPage(1);
-              }}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                rankBy === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2 items-end">
-          {(rankBy === 'facilityName' ? NAME_ORDER_OPTIONS : SORT_ORDER_OPTIONS).map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => { setOrder(opt.value as SortOrder); setPage(1); }}
-              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                order === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+          <ProtocolFilter value={protocolId} onChange={(v) => { setProtocolId(v); setPage(1); setHotspotPage(1); }} />
         </div>
         <div className="flex-1" />
         <div>
-          <label className="mb-1 block text-xs font-medium text-gray-500">Search Facility</label>
+          <label htmlFor="facility-search" className="mb-1 block text-xs font-medium text-gray-500">Search Facility</label>
           <input
-            type="text"
-            placeholder="Name or ID..."
+            id="facility-search"
+            type="search"
+            placeholder="Name or ID, in both lists..."
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); setHotspotPage(1); }}
             className="w-56 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm placeholder-gray-400 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
           />
         </div>
       </div>
 
-      <Card title="Facility Ranking">
+      <Card title="Facility Ranking" action={
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex gap-1.5" role="group" aria-label="Rank by">
+            {RANK_BY_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => {
+                  // Moving to or from name order starts it the natural way: A to Z, or best first
+                  if ((opt.value === 'facilityName') !== (rankBy === 'facilityName')) {
+                    setOrder(opt.value === 'facilityName' ? 'asc' : 'desc');
+                  }
+                  setRankBy(opt.value as RankBy);
+                  setPage(1);
+                }}
+                className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                  rankBy === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1.5" role="group" aria-label="Order">
+            {(rankBy === 'facilityName' ? NAME_ORDER_OPTIONS : SORT_ORDER_OPTIONS).map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => { setOrder(opt.value as SortOrder); setPage(1); }}
+                className={`rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+                  order === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      }>
         {ranking.isLoading ? <LoadingSpinner /> : ranking.error ? <ErrorAlert error={ranking.error} /> : ranking.data ? (
           <>
             <div className="overflow-x-auto">
@@ -163,6 +174,11 @@ export default function FacilityAnalytics() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
+                  {facilitiesOnPage.length === 0 && (
+                    <tr><td colSpan={6} className="py-6 text-center text-gray-400">
+                      {searchQuery ? `No facility matches "${searchQuery}".` : 'No facilities in this scope.'}
+                    </td></tr>
+                  )}
                   {facilitiesOnPage.map((f) => {
                     // Same rule as the Active/Inactive tiles: events or protocol steps in the period.
                     const isInactive = !f.active;
@@ -255,6 +271,11 @@ export default function FacilityAnalytics() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
+                  {hotspotsOnPage.length === 0 && (
+                    <tr><td colSpan={5} className="py-6 text-center text-gray-400">
+                      {searchQuery ? `No facility matches "${searchQuery}".` : 'No tracked patients in this scope.'}
+                    </td></tr>
+                  )}
                   {hotspotsOnPage.map((h) => {
                     const compliancePct = h.onTrack.percentage;
                     const barColor = compliancePct >= 80 ? 'bg-green-500' : compliancePct >= 50 ? 'bg-amber-500' : 'bg-red-500';

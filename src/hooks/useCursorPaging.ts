@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useResetOnScopeChange } from './useResetOnScopeChange';
 
 /**
  * Paging through a list the API pages with a cursor. A cursor only leads forward, so this keeps
@@ -11,6 +12,8 @@ export function useCursorPaging() {
   const next = useCallback((cursor: string) => setCursors((c) => [...c, cursor]), []);
   const previous = useCallback(() => setCursors((c) => (c.length > 1 ? c.slice(0, -1) : c)), []);
   const reset = useCallback(() => setCursors([undefined]), []);
+  // A new facility or county is a new list: start again from its first page.
+  useResetOnScopeChange(reset);
 
   return { cursor: cursors[cursors.length - 1], page: cursors.length, next, previous, reset };
 }

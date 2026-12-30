@@ -8,6 +8,7 @@ export function getPractitionerRanking(params?: {
   startDate?: string;
   endDate?: string;
   facilityId?: string;
+  county?: string;
   protocolDefinitionId?: string;
 }) {
   return apiGet<PractitionerRanking[]>('/practitioners/ranking', {
@@ -17,6 +18,7 @@ export function getPractitionerRanking(params?: {
     startDate: params?.startDate,
     endDate: params?.endDate,
     facilityId: params?.facilityId,
+    county: params?.county,
     protocolDefinitionId: params?.protocolDefinitionId,
   });
 }

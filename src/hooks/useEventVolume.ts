@@ -30,7 +30,7 @@ export function useEventsByResourceType() {
   });
 }
 
-export function useEventsByFacility(params?: { resourceType?: string; limit?: number; cursor?: string }) {
+export function useEventsByFacility(params?: { resourceType?: string; limit?: number; cursor?: string; search?: string }) {
   const filters = useGlobalFilters();
   return useQuery({
     queryKey: ['events', 'by-facility', { ...params, ...filters }],
@@ -38,7 +38,7 @@ export function useEventsByFacility(params?: { resourceType?: string; limit?: nu
   });
 }
 
-export function useEventsByPractitioner(params?: { resourceType?: string; limit?: number; cursor?: string }) {
+export function useEventsByPractitioner(params?: { resourceType?: string; limit?: number; cursor?: string; search?: string }) {
   const filters = useGlobalFilters();
   return useQuery({
     queryKey: ['events', 'by-practitioner', { ...params, ...filters }],

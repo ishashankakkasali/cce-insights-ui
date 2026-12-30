@@ -3,14 +3,14 @@ import type { StepAnalytics, CompletionFunnel, OutcomeDistribution, EnrollmentTr
 
 export function getStepAnalytics(
   protocolDefinitionId: string,
-  params?: { facilityId?: string; startDate?: string; endDate?: string },
+  params?: { facilityId?: string; county?: string; startDate?: string; endDate?: string },
 ): Promise<StepAnalytics> {
   return apiGet(`/protocols/${encodeURIComponent(protocolDefinitionId)}/step-analytics`, params);
 }
 
 export function getCompletionFunnel(
   protocolDefinitionId: string,
-  params?: { facilityId?: string; startDate?: string; endDate?: string },
+  params?: { facilityId?: string; county?: string; startDate?: string; endDate?: string },
 ): Promise<CompletionFunnel> {
   return apiGet(`/protocols/${encodeURIComponent(protocolDefinitionId)}/completion-funnel`, params);
 }
@@ -23,7 +23,7 @@ export function getActionOrder(
 
 export function getOutcomeDistribution(
   protocolDefinitionId: string,
-  params?: { facilityId?: string; startDate?: string; endDate?: string },
+  params?: { facilityId?: string; county?: string; startDate?: string; endDate?: string },
 ): Promise<OutcomeDistribution> {
   return apiGet(
     `/protocols/${encodeURIComponent(protocolDefinitionId)}/outcome-distribution`,
@@ -36,6 +36,7 @@ export function getEnrollmentTrends(
   params?: {
     interval?: string;
     facilityId?: string;
+    county?: string;
     startDate?: string;
     endDate?: string;
   },
